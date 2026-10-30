@@ -98,7 +98,7 @@
             </button>
             <div class="d-flex align-items-center gap-2 border-start ps-3 text-white">
                 <div class="rounded-circle bg-secondary-subtle text-dark fw-bold d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    AL
+                    LH
                 </div>
                 <div class="d-none d-md-block" style="font-size: 0.85rem;">
                     <div class="fw-bold leading-tight">Lucía Hernández</div>
