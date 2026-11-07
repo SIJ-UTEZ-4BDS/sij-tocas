@@ -283,8 +283,8 @@
                                 </table>
                             </div>
                         </div>
-                        </div>
                     </div>
+                </div>
 
                 <div class="col-lg-4">
                     <div class="card border-0 shadow-sm rounded-3 h-100">
@@ -318,10 +318,10 @@
                                 </div>
                             </div>
 
-                            </div>
                         </div>
                     </div>
                 </div>
+            </div>
             <div class="card border-0 shadow-sm rounded-3 mb-4">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
