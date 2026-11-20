@@ -83,7 +83,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark navbar-custom px-3">
     <div class="container-fluid">
         <a class="navbar-brand d-flex align-items-center gap-3" href="#">
-            <span class="fw-bold text-uppercase fs-6 border-end pe-3">GOBIERNO DE MÉXICO</span>
+            <span class="fw-bold text-uppercase fs-6 border-end pe-3">GOBIERNO DEL ESTADO DE MORELOS</span>
             <div>
                 <div class="fw-bold fs-6">Gestión judicial</div>
                 <small class="text-white-50 d-block" style="font-size: 0.75rem;">Tocas y audiencias · Poder Judicial</small>
