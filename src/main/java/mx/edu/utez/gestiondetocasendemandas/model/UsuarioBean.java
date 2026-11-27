@@ -5,7 +5,7 @@ public class UsuarioBean {
     private Long idSistema;
     private String rol;
     private String contra;
-    private String email;
+    private String correo;
     private String estado;
 
     public String getEstado() {
@@ -33,12 +33,12 @@ public class UsuarioBean {
         this.rol = rol;
     }
 
-    public String getEmail() {
-        return email;
+    public String getCorreo() {
+        return correo;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public void setCorreo(String correo) {
+        this.correo = correo;
     }
 
     public Long getIdSistema() {

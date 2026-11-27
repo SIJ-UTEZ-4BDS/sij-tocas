@@ -2,10 +2,9 @@ package mx.edu.utez.gestiondetocasendemandas.model;
 
 public class DistritoBean {
     private Long id;
-    private String calle;
-    private String estado;
-    private String municipio;
-    private String cp;
+    private String nombreDistrito;
+    private String municipioCabecera;
+    private int activo;
 
     public Long getId() {
         return id;
@@ -15,35 +14,27 @@ public class DistritoBean {
         this.id = id;
     }
 
-    public String getCalle() {
-        return calle;
+    public String getNombreDistrito() {
+        return nombreDistrito;
     }
 
-    public void setCalle(String calle) {
-        this.calle = calle;
+    public void setNombreDistrito(String nombreDistrito) {
+        this.nombreDistrito = nombreDistrito;
     }
 
-    public String getEstado() {
-        return estado;
+    public String getMunicipioCabecera() {
+        return municipioCabecera;
     }
 
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public void setMunicipioCabecera(String municipioCabecera) {
+        this.municipioCabecera = municipioCabecera;
     }
 
-    public String getMunicipio() {
-        return municipio;
+    public int getActivo() {
+        return activo;
     }
 
-    public void setMunicipio(String municipio) {
-        this.municipio = municipio;
-    }
-
-    public String getCp() {
-        return cp;
-    }
-
-    public void setCp(String cp) {
-        this.cp = cp;
+    public void setActivo(int activo) {
+        this.activo = activo;
     }
 }

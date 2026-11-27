@@ -15,10 +15,10 @@ public class SalaDao implements CrudBase<SalaBean>{
 
     static final String sql_listado =
             "SELECT s.idSala, s.nombreSala, s.estado, s.idMagistrado, " +
-                    "d.nombre AS nombreDistrito, " +
-                    "CONCAT(d.calle, ', ', d.municipio) AS ubicacion_texto, " +
-                    "mat.nombreMateria, " +
-                    "CONCAT(m.nombre, ' ', m.apellido) AS nombre_magistrado " +
+                    "d.nombre_distrito AS nombreDistrito, " +
+                    "d.municipio_cabecera AS ubicacion_texto, " +
+                    "mat.nombre_materia AS nombreMateria, " +
+                    "CONCAT(m.nombre_magistrado, ' ', m.apellido) AS nombre_magistrado " +
                     "FROM sala s " +
                     "INNER JOIN distrito d ON s.idDistrito = d.id " +
                     "INNER JOIN materia mat ON s.idMateria = mat.id " +

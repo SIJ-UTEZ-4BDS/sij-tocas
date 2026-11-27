@@ -6,8 +6,17 @@ public class MagistradoBean {
     private Long id;
     private String nombre;
     private String apellido;
-    private String tituloCarrera;
+    private String cedula;
+    private Long idMateria;
     private UsuarioBean usuario;
+
+    public Long getIdMateria() {
+        return idMateria;
+    }
+
+    public void setIdMateria(Long idMateria) {
+        this.idMateria = idMateria;
+    }
 
     public UsuarioBean getUsuario() {
         return usuario;
@@ -41,11 +50,11 @@ public class MagistradoBean {
         this.apellido = apellido;
     }
 
-    public String getTituloCarrera() {
-        return tituloCarrera;
+    public String getCedula() {
+        return cedula;
     }
 
-    public void setTituloCarrera(String tituloCarrera) {
-        this.tituloCarrera = tituloCarrera;
+    public void setCedula(String cedula) {
+        this.cedula = cedula;
     }
 }
