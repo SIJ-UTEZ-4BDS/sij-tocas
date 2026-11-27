@@ -32,6 +32,8 @@ public class SalaDao implements CrudBase<SalaBean>{
 
     static final String sql_buscar_estado="SELECT COUNT(*) FROM sala WHERE estado=?";
 
+    static final String sql_asignacion="UPDATE sala SET idMagistrado=? WHERE idSala=?";
+
     public List<ListaSalasDto> listarSalasConDetalle() {
         List<ListaSalasDto> lista = new ArrayList<>();
         try (Connection con = Conexion.getConexion();
@@ -139,6 +141,20 @@ public class SalaDao implements CrudBase<SalaBean>{
             e.printStackTrace();
         }
         return 0;
+    }
+
+    public boolean asignacion(SalaBean sala,Long magistrado){
+        try(Connection conexion=Conexion.getConexion();
+        PreparedStatement prs= conexion.prepareStatement(sql_asignacion)
+        ){
+            prs.setLong(1,magistrado);
+            prs.setLong(2, sala.getIdSala());
+            return prs.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+
     }
 
 }

@@ -9,90 +9,74 @@ import mx.edu.utez.gestiondetocasendemandas.service.SalaService;
 import java.util.List;
 
 public class TestRegistroMagistrado {
-    public static void main(String[] args){
-    MagistradoService service = new MagistradoService();
+    public static void main(String[] args) {
+        SalaService salaService = new SalaService();
+        MagistradoService magService = new MagistradoService();
 
         System.out.println("=========================================");
-        System.out.println("1. PRUEBA DE GUARDAR NUEVO MAGISTRADO");
+        System.out.println("1. ESTADO INICIAL DE SALAS Y MAGISTRADOS");
         System.out.println("=========================================");
-    UsuarioBean nuevoUsuario = new UsuarioBean();
-        nuevoUsuario.setCorreo("sofia.ramirez@poderjudicial.gob.mx");
-    // No ponemos contraseña ni estado para comprobar que el Service
-    // genere la contraseña automática ("sramirez199") y le ponga "Activo"
-
-    MagistradoBean nuevoMag = new MagistradoBean();
-        nuevoMag.setNombre("Ana Sofía");
-        nuevoMag.setApellido("Ramírez López");
-        nuevoMag.setCedula("PJ-00200");
-        nuevoMag.setIdMateria(1L); // Civil
-        nuevoMag.setUsuario(nuevoUsuario);
-
-    boolean guardado = service.guardar(nuevoMag);
-        System.out.println("¿Magistrado guardado?: " + guardado);
-
-        System.out.println("\n=========================================");
-        System.out.println("2. PRUEBA DE LISTAR MAGISTRADOS (JOINs)");
-        System.out.println("=========================================");
-    List<ListasMagistradosDto> lista = service.listarTodos();
-    Long idUltimoMag = null;
-
-        for (ListasMagistradosDto dto : lista) {
-        System.out.println(
-                "ID Mag: " + dto.getIdMag() +
-                        " | ID Usr: " + dto.getIdUsuario() +
-                        " | Nombre: " + dto.getNombreCompleto() +
-                        " | Cédula: " + dto.getCedula() +
-                        " | Correo: " + dto.getCorreo() +
-                        " | Materia: " + dto.getNombreMateria() +
-                        " | Estado: " + dto.getEstado()
-        );
-        idUltimoMag = dto.getIdMag(); // Guardamos el último ID para probar edición
-    }
-
-        if (idUltimoMag != null) {
-        System.out.println("\n=========================================");
-        System.out.println("3. PRUEBA DE BUSCAR POR ID (" + idUltimoMag + ")");
-        System.out.println("=========================================");
-        MagistradoBean encontrado = service.buscarPorId(idUltimoMag);
-        if (encontrado != null) {
-            System.out.println("Encontrado: " + encontrado.getNombre() + " " + encontrado.getApellido() +
-                    " | Correo: " + encontrado.getUsuario().getCorreo() +
-                    " | Estado: " + encontrado.getUsuario().getEstado());
-
-            System.out.println("\n=========================================");
-            System.out.println("4. PRUEBA DE ACTUALIZAR MAGISTRADO Y USUARIO");
-            System.out.println("=========================================");
-            encontrado.setNombre("Ana Sofía (Editada)");
-            encontrado.setIdMateria(2L); // Cambiamos a Penal
-            encontrado.getUsuario().setCorreo("sofia.editada@poderjudicial.gob.mx");
-            encontrado.getUsuario().setEstado("Inactivo");
-
-            boolean actualizado = service.actualizar(encontrado);
-            System.out.println("¿Magistrado actualizado?: " + actualizado);
-
-            MagistradoBean verificado = service.buscarPorId(idUltimoMag);
-            System.out.println("Nuevo nombre en BD: " + verificado.getNombre() +
-                    " | Nuevo correo: " + verificado.getUsuario().getCorreo() +
-                    " | Nuevo estado: " + verificado.getUsuario().getEstado());
-
-            System.out.println("\n=========================================");
-            System.out.println("5. PRUEBA DE CAMBIAR ESTADO DIRECTO");
-            System.out.println("=========================================");
-            boolean estadoCambiado = service.cambiarEstado(verificado.getUsuario().getId(), "Activo");
-            System.out.println("¿Estado reactivado?: " + estadoCambiado);
+        List<ListaSalasDto> salas = salaService.listarSalasConDetalle();
+        for (ListaSalasDto s : salas) {
+            System.out.println("Sala ID " + s.getIdSala() + ": " + s.getNombreSala() +
+                    " | Materia: " + s.getNombreMateria() +
+                    " | Magistrado actual: " + (s.getNombreMagistrado() != null ? s.getNombreMagistrado() : "Sin asignar") +
+                    " | Estado: " + s.getEstado());
         }
-    }
+
+        List<ListasMagistradosDto> magistrados = magService.listarTodos();
+        for (ListasMagistradosDto m : magistrados) {
+            System.out.println("Magistrado ID " + m.getIdMag() + ": " + m.getNombreCompleto() +
+                    " | Materia: " + m.getNombreMateria() +
+                    " | Estado: " + m.getEstado());
+        }
+
+        // Ajusta estos IDs según lo que te imprimió arriba (que tengan la MISMA materia y estén Activos)
+        MagistradoBean mag = magService.buscarPorId(1L);
+        mag.setIdMateria(1L); // Civil
+        magService.actualizar(mag);
+
+        Long idSalaPrueba = 2L;
+        Long idMagistradoCompatible = 1L;
 
         System.out.println("\n=========================================");
-        System.out.println("6. PRUEBA DE VALIDACIONES DEL SERVICE");
+        System.out.println("2. PRUEBA DE ASIGNACIÓN EXITOSA");
         System.out.println("=========================================");
         try {
-        MagistradoBean magInvalido = new MagistradoBean();
-        magInvalido.setNombre(""); // Nombre vacío para forzar excepción
-        magInvalido.setUsuario(new UsuarioBean());
-        service.guardar(magInvalido);
-    } catch (IllegalArgumentException e) {
-        System.out.println("Validación funcionó correctamente -> " + e.getMessage());
+            boolean asignado = salaService.asignacion(idSalaPrueba, idMagistradoCompatible);
+            System.out.println("¿Asignación realizada?: " + asignado);
+
+            // Verificamos el cambio en el listado con JOIN
+            for (ListaSalasDto s : salaService.listarSalasConDetalle()) {
+                if (s.getIdSala().equals(idSalaPrueba)) {
+                    System.out.println("Verificación en BD -> Sala: " + s.getNombreSala() +
+                            " | Nuevo Magistrado: " + s.getNombreMagistrado());
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error inesperado en asignación válida: " + e.getMessage());
+        }
+
+        System.out.println("\n=========================================");
+        System.out.println("3. PRUEBA DE VALIDACIÓN: MATERIAS DISTINTAS");
+        System.out.println("=========================================");
+        // Pon aquí el ID de una sala y un magistrado que tengan DIFERENTE materia (ej. Civil vs Penal)
+        Long idSalaCivil = 1L;
+        Long idMagistradoPenal = 2L;
+        try {
+            salaService.asignacion(idSalaCivil, idMagistradoPenal);
+            System.out.println("ERROR: Debió bloquear la asignación por materias distintas.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Validación funcionó correctamente -> " + e.getMessage());
+        }
+
+        System.out.println("\n=========================================");
+        System.out.println("4. PRUEBA DE VALIDACIÓN: IDs INVÁLIDOS / NULOS");
+        System.out.println("=========================================");
+        try {
+            salaService.asignacion(null, 1L);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Validación funcionó correctamente -> " + e.getMessage());
+        }
     }
-}
 }

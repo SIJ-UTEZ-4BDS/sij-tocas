@@ -1,7 +1,9 @@
 package mx.edu.utez.gestiondetocasendemandas.service;
 
+import mx.edu.utez.gestiondetocasendemandas.dao.MagistradoDao;
 import mx.edu.utez.gestiondetocasendemandas.dao.SalaDao;
 import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaSalasDto;
+import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.MagistradoBean;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
 
 import java.util.List;
@@ -58,5 +60,31 @@ public class SalaService {
         if(sala.getIdMateria()==null||sala.getIdMateria()<=0){
             throw new IllegalArgumentException("Se debe asignar una materia a la sala");
         }
+    }
+
+    public boolean asignacion(Long idSala, Long idMagistrado){
+        MagistradoDao magistradoDao=new MagistradoDao();
+        if (idSala == null || idSala <= 0) {
+            throw new IllegalArgumentException("Debe seleccionar una sala válida.");
+        }
+        if (idMagistrado == null || idMagistrado <= 0) {
+            throw new IllegalArgumentException("Debe seleccionar un magistrado válido.");
+        }
+
+        SalaBean sala = dao.buscarPorId(idSala);
+        if (sala == null || !"Activo".equals(sala.getEstado())) {
+            throw new IllegalArgumentException("La sala seleccionada no existe o está inactiva.");
+        }
+
+        MagistradoBean mag = magistradoDao.buscarPorId(idMagistrado);
+        if (mag == null || mag.getUsuario() == null || !"Activo".equals(mag.getUsuario().getEstado())) {
+            throw new IllegalArgumentException("El magistrado no existe o está inactivo.");
+        }
+
+        if (!sala.getIdMateria().equals(mag.getIdMateria())) {
+            throw new IllegalArgumentException("La materia del magistrado no coincide con la de la sala.");
+        }
+
+        return dao.asignacion(sala, idMagistrado);
     }
 }
