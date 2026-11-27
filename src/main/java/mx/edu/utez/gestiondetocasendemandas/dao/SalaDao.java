@@ -1,0 +1,144 @@
+package mx.edu.utez.gestiondetocasendemandas.dao;
+
+import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaSalasDto;
+import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
+import mx.edu.utez.gestiondetocasendemandas.util.Conexion;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class SalaDao implements CrudBase<SalaBean>{
+
+    static final String sql_listado =
+            "SELECT s.idSala, s.nombreSala, s.estado, s.idMagistrado, " +
+                    "d.nombre AS nombreDistrito, " +
+                    "CONCAT(d.calle, ', ', d.municipio) AS ubicacion_texto, " +
+                    "mat.nombreMateria, " +
+                    "CONCAT(m.nombre, ' ', m.apellido) AS nombre_magistrado " +
+                    "FROM sala s " +
+                    "INNER JOIN distrito d ON s.idDistrito = d.id " +
+                    "INNER JOIN materia mat ON s.idMateria = mat.id " +
+                    "LEFT JOIN magistrado m ON s.idMagistrado = m.id";
+
+    static final String sql_insertar="INSERT INTO sala (nombreSala,idDistrito,idMateria,estado) VALUES (?,?,?,?)";
+
+    static final String sql_buscar_id = "SElECT * FROM sala WHERE idSala=?";
+
+    static final String sql_actualizar="UPDATE sala SET nombreSala=?,idDistrito=?,idMateria=?,estado=? WHERE idSala=?";
+
+    static final String sql_buscar_estado="SELECT COUNT(*) FROM sala WHERE estado=?";
+
+    public List<ListaSalasDto> listarSalasConDetalle() {
+        List<ListaSalasDto> lista = new ArrayList<>();
+        try (Connection con = Conexion.getConexion();
+             PreparedStatement ps = con.prepareStatement(sql_listado);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                ListaSalasDto dto = new ListaSalasDto();
+                dto.setIdSala(rs.getLong("idSala"));
+                dto.setNombreSala(rs.getString("nombreSala"));
+                dto.setEstado(rs.getString("estado"));
+                dto.setNombreDistrito(rs.getString("nombreDistrito"));
+                dto.setNombreMateria(rs.getString("nombreMateria"));
+                dto.setUbicacionTexto(rs.getString("ubicacion_texto"));
+
+                long idMag = rs.getLong("idMagistrado");
+                if (!rs.wasNull()) {
+                    dto.setIdMagistrado(idMag);
+                    dto.setNombreMagistrado(rs.getString("nombre_magistrado"));
+                } else {
+                    dto.setIdMagistrado(null);
+                    dto.setNombreMagistrado("Sin magistratura asignada");
+                }
+                lista.add(dto);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
+    }
+
+    @Override
+    public SalaBean buscarPorId(Long id) {
+        SalaBean sala=null;
+        try(Connection conexion=Conexion.getConexion();
+            PreparedStatement prs=conexion.prepareStatement(sql_buscar_id)
+        ){
+            prs.setLong(1, id);
+
+            try (ResultSet rs = prs.executeQuery()) {
+                if (rs.next()) {
+                    sala = new SalaBean();
+                    sala.setIdSala(rs.getLong("idSala"));
+                    sala.setNombre(rs.getString("nombreSala"));
+                    sala.setEstado(rs.getString("estado"));
+                    sala.setIdDistrito(rs.getLong("idDistrito"));
+                    sala.setIdMateria(rs.getLong("idMateria"));
+
+                    long idMagistrado = rs.getLong("idMagistrado");
+                    sala.setIdMagistrado(rs.wasNull() ? null : idMagistrado);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return sala;
+    }
+
+    @Override
+    public boolean guardar(SalaBean sala) {
+        try(Connection conexion=Conexion.getConexion();
+            PreparedStatement prs=conexion.prepareStatement(sql_insertar);
+            ){
+            prs.setString(1, sala.getNombre());
+            prs.setLong(2, sala.getIdDistrito()) ;
+            prs.setLong(3,sala.getIdMateria());
+            prs.setString(4, sala.getEstado() != null ? sala.getEstado() : "Activo");
+
+            return prs.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    @Override
+    public boolean actualizar(SalaBean sala) {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_actualizar)) {
+
+            prs.setString(1, sala.getNombre());
+            prs.setLong(2, sala.getIdDistrito());
+            prs.setLong(3, sala.getIdMateria());
+            prs.setString(4, sala.getEstado());
+            prs.setLong(5, sala.getIdSala());
+
+            return prs.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public int contarPorEstado(String estado){
+        try(Connection conexion=Conexion.getConexion();
+        PreparedStatement prs= conexion.prepareStatement(sql_buscar_estado)){
+            prs.setString(1,estado);
+            try (ResultSet rs = prs.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+}
