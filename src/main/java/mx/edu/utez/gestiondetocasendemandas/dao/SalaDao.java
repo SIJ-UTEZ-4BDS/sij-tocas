@@ -13,7 +13,7 @@ import java.util.List;
 
 public class SalaDao implements CrudBase<SalaBean>{
 
-    static final String sql_listado =
+    private static final String sql_listado =
             "SELECT s.idSala, s.nombreSala, s.estado, s.idMagistrado, " +
                     "d.nombre_distrito AS nombreDistrito, " +
                     "d.municipio_cabecera AS ubicacion_texto, " +
@@ -24,15 +24,16 @@ public class SalaDao implements CrudBase<SalaBean>{
                     "INNER JOIN materia mat ON s.idMateria = mat.id " +
                     "LEFT JOIN magistrado m ON s.idMagistrado = m.id";
 
-    static final String sql_insertar="INSERT INTO sala (nombreSala,idDistrito,idMateria,estado) VALUES (?,?,?,?)";
+    private static final String sql_contar_todos="SELECT COUNT(*) from sala";
+    private static final String sql_insertar="INSERT INTO sala (nombreSala,idDistrito,idMateria,estado) VALUES (?,?,?,?)";
 
-    static final String sql_buscar_id = "SElECT * FROM sala WHERE idSala=?";
+    private static final String sql_buscar_id = "SElECT * FROM sala WHERE idSala=?";
 
-    static final String sql_actualizar="UPDATE sala SET nombreSala=?,idDistrito=?,idMateria=?,estado=? WHERE idSala=?";
+    private static final String sql_actualizar="UPDATE sala SET nombreSala=?,idDistrito=?,idMateria=?,estado=? WHERE idSala=?";
 
-    static final String sql_buscar_estado="SELECT COUNT(*) FROM sala WHERE estado=?";
+    private static final String sql_buscar_estado="SELECT COUNT(*) FROM sala WHERE estado=?";
 
-    static final String sql_asignacion="UPDATE sala SET idMagistrado=? WHERE idSala=?";
+    private static final String sql_asignacion="UPDATE sala SET idMagistrado=? WHERE idSala=?";
 
     public List<ListaSalasDto> listarSalasConDetalle() {
         List<ListaSalasDto> lista = new ArrayList<>();
@@ -136,6 +137,20 @@ public class SalaDao implements CrudBase<SalaBean>{
                 if (rs.next()) {
                     return rs.getInt(1);
                 }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public int contarSalas(){
+        try (Connection conexion = Conexion.getConexion();
+            PreparedStatement prs= conexion.prepareStatement(sql_contar_todos);
+            ResultSet rs= prs.executeQuery();
+        ){
+            if (rs.next()) {
+                return rs.getInt(1);
             }
         } catch (SQLException e) {
             e.printStackTrace();

@@ -46,6 +46,10 @@ public class SalaService {
         return dao.contarPorEstado(estado);
     }
 
+    public int contarSalas(){
+        return dao.contarSalas();
+    }
+
     public List<ListaSalasDto> listarSalasConDetalle() {
         return dao.listarSalasConDetalle();
     }

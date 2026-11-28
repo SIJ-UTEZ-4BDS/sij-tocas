@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 public class MagistradoDao implements CrudBase<MagistradoBean> {
 
-    static final String sql_listado =
+    private static final String sql_listado =
             "SELECT m.id, " +
                     "CONCAT(m.nombre_magistrado, ' ', m.apellido) AS nombreCompleto, " +
                     "m.cedula, " +
@@ -25,16 +25,18 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
                     "INNER JOIN usuario u ON m.idUsuario = u.idUsuario " +
                     "INNER JOIN materia mat ON m.idMateria = mat.id";
 
-    static final String sql_buscar_id =
+    private static final String sql_buscar_id =
             "SELECT m.*, u.correo, u.estado FROM magistrado m " +
                     "INNER JOIN usuario u ON m.idUsuario = u.idUsuario " +
                     "WHERE m.id = ?";
 
-    static final String sql_insert =
+    private static final String sql_insert =
             "INSERT INTO magistrado (nombre_magistrado, apellido, cedula, idMateria, idUsuario) VALUES (?, ?, ?, ?, ?)";
 
-    static final String sql_actualizar =
+    private static final String sql_actualizar =
             "UPDATE magistrado SET nombre_magistrado=?, apellido=?, cedula=?, idMateria=? WHERE id=?";
+
+    private static final String sql_contar_magistrados = "SELECT COUNT(*) FROM magistrado";
 
     public List<ListasMagistradosDto> listarTodos() {
         List<ListasMagistradosDto> lista = new ArrayList<>();
@@ -117,5 +119,19 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
             e.printStackTrace();
             return false;
         }
+    }
+
+    public int contarMagistrado() {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_contar_magistrados);
+         ResultSet rs= prs.executeQuery();
+        ){
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
     }
 }

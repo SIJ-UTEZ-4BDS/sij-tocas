@@ -12,6 +12,15 @@ public class TocaBean {
     private LocalDate fechaAudiencia;
     private LocalTime horario;
     private String estado;
+    private String modalidad;
+
+    public String getModalidad() {
+        return modalidad;
+    }
+
+    public void setModalidad(String modalidad) {
+        this.modalidad = modalidad;
+    }
 
     public String getNombre() {
         return nombre;
