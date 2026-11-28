@@ -9,12 +9,15 @@ import mx.edu.utez.gestiondetocasendemandas.util.PasswordUtil;
 
 import java.util.List;
 public class MagistradoService {
-
     private final MagistradoDao magistradoDao = new MagistradoDao();
     private final UsuarioDao usuarioDao = new UsuarioDao();
 
     public List<ListasMagistradosDto> listarTodos() {
-        return magistradoDao.listarTodos();
+        return magistradoDao.listarTodos(null);
+    }
+
+    public List<ListasMagistradosDto> listarTodos(String filtro) {
+        return magistradoDao.listarTodos(filtro);
     }
 
     public MagistradoBean buscarPorId(Long id) {
@@ -32,7 +35,6 @@ public class MagistradoService {
 
         UsuarioBean usr = magistrado.getUsuario();
 
-        // 1. Si no viene contraseña, se genera automáticamente desde nombre, apellido y cédula
         String contraPlana;
         if (usr.getContra() == null || usr.getContra().trim().isEmpty()) {
             contraPlana = PasswordUtil.generarPasswordInicial(
@@ -44,19 +46,15 @@ public class MagistradoService {
             contraPlana = usr.getContra();
         }
 
-        // 2. Se encripta con BCrypt y se asigna estado ANTES de guardar el usuario
         usr.setContra(PasswordUtil.hashPassword(contraPlana));
         if (usr.getEstado() == null || usr.getEstado().trim().isEmpty()) {
             usr.setEstado("Activo");
         }
-
-        // 3. Se guarda primero el usuario para obtener su ID generado
         long idUsuario = usuarioDao.guardar(usr);
         if (idUsuario <= 0) {
             return false;
         }
 
-        // 4. Se vincula ese ID al magistrado y se guarda
         usr.setId(idUsuario);
         return magistradoDao.guardar(magistrado);
     }
@@ -67,10 +65,22 @@ public class MagistradoService {
         }
         validarDatosObligatorios(magistrado);
 
+        MagistradoBean actual = magistradoDao.buscarPorId(magistrado.getId());
+        if (actual == null) {
+            throw new IllegalArgumentException("El magistrado no existe.");
+        }
+
         UsuarioBean usr = magistrado.getUsuario();
         if (usr != null && usr.getId() != null) {
             usuarioDao.actualizarCorreo(usr.getId(), usr.getCorreo());
+
             if (usr.getEstado() != null && !usr.getEstado().trim().isEmpty()) {
+                String estadoActual = (actual.getUsuario() != null) ? actual.getUsuario().getEstado() : "";
+
+
+                if (!usr.getEstado().equals(estadoActual) && magistradoDao.estaAsignadoASala(magistrado.getId())) {
+                    throw new IllegalArgumentException("Este magistrado está asignado a una sala. Primero desasígnalo de la sala para poder cambiar su estado.");
+                }
                 usuarioDao.cambiarEstado(usr.getId(), usr.getEstado());
             }
         }
@@ -85,6 +95,11 @@ public class MagistradoService {
         if (!"Activo".equals(nuevoEstado) && !"Inactivo".equals(nuevoEstado)) {
             throw new IllegalArgumentException("Estado inválido.");
         }
+
+        if (magistradoDao.estaAsignadoASalaPorUsuario(idUsuario)) {
+            throw new IllegalArgumentException("Este magistrado está asignado a una sala. Primero desasígnalo de la sala para poder cambiar su estado.");
+        }
+
         return usuarioDao.cambiarEstado(idUsuario, nuevoEstado);
     }
 

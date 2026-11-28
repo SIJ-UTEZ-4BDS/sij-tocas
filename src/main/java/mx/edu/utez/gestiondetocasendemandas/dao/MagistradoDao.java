@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 public class MagistradoDao implements CrudBase<MagistradoBean> {
 
-    private static final String sql_listado =
+    private static final String sql_listar_o_buscar =
             "SELECT m.id, " +
                     "CONCAT(m.nombre_magistrado, ' ', m.apellido) AS nombreCompleto, " +
                     "m.cedula, " +
@@ -23,7 +23,11 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
                     "mat.nombre_materia AS nombreMateria " +
                     "FROM magistrado m " +
                     "INNER JOIN usuario u ON m.idUsuario = u.idUsuario " +
-                    "INNER JOIN materia mat ON m.idMateria = mat.id";
+                    "INNER JOIN materia mat ON m.idMateria = mat.id " +
+                    "WHERE LOWER(CONCAT(m.nombre_magistrado, ' ', m.apellido)) LIKE ? " +
+                    "OR LOWER(u.correo) LIKE ? " +
+                    "OR LOWER(m.cedula) LIKE ? " +
+                    "OR LOWER(mat.nombre_materia) LIKE ?";
 
     private static final String sql_buscar_id =
             "SELECT m.*, u.correo, u.estado FROM magistrado m " +
@@ -37,23 +41,85 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
             "UPDATE magistrado SET nombre_magistrado=?, apellido=?, cedula=?, idMateria=? WHERE id=?";
 
     private static final String sql_contar_magistrados = "SELECT COUNT(*) FROM magistrado";
+    private static final String sql_estaAsignadoASala =
+            "SELECT idSala FROM sala WHERE idMagistrado = ?";
 
-    public List<ListasMagistradosDto> listarTodos() {
-        List<ListasMagistradosDto> lista = new ArrayList<>();
+    private static final String sql_estaAsignadoASalaPorUsuario =
+            "SELECT s.idSala FROM sala s " +
+                    "INNER JOIN magistrado m ON s.idMagistrado = m.id " +
+                    "WHERE m.idUsuario = ?";
+
+    private static final String sql_actualizarEstadoMagistrado =
+            "UPDATE usuario u " +
+                    "INNER JOIN magistrado m ON u.idUsuario = m.idUsuario " +
+                    "SET u.estado = ? " +
+                    "WHERE m.id = ?";
+
+    public boolean estaAsignadoASala(Long idMagistrado) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_listado);
-             ResultSet rs = prs.executeQuery()) {
+             PreparedStatement prs = conexion.prepareStatement(sql_estaAsignadoASala)) {
 
-            while (rs.next()) {
-                ListasMagistradosDto dto = new ListasMagistradosDto();
-                dto.setIdMag(rs.getLong("id"));
-                dto.setIdUsuario(rs.getLong("idUsuario"));
-                dto.setNombreCompleto(rs.getString("nombreCompleto"));
-                dto.setCorreo(rs.getString("correo"));
-                dto.setCedula(rs.getString("cedula"));
-                dto.setNombreMateria(rs.getString("nombreMateria"));
-                dto.setEstado(rs.getString("estado"));
-                lista.add(dto);
+            prs.setLong(1, idMagistrado);
+            try (ResultSet rs = prs.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean estaAsignadoASalaPorUsuario(Long idUsuario) {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_estaAsignadoASalaPorUsuario)) {
+
+            prs.setLong(1, idUsuario);
+            try (ResultSet rs = prs.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean cambiarEstadoMagistrado(Long idMagistrado, String nuevoEstado) {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_actualizarEstadoMagistrado)) {
+
+            prs.setString(1, nuevoEstado.trim());
+            prs.setLong(2, idMagistrado);
+            return prs.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public List<ListasMagistradosDto> listarTodos(String texto) {
+        List<ListasMagistradosDto> lista = new ArrayList<>();
+        String filtro = "%" + (texto != null ? texto.trim().toLowerCase() : "") + "%";
+
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_listar_o_buscar)) {
+
+            prs.setString(1, filtro);
+            prs.setString(2, filtro);
+            prs.setString(3, filtro);
+            prs.setString(4, filtro);
+
+            try (ResultSet rs = prs.executeQuery()) {
+                while (rs.next()) {
+                    ListasMagistradosDto dto = new ListasMagistradosDto();
+                    dto.setIdMag(rs.getLong("id"));
+                    dto.setIdUsuario(rs.getLong("idUsuario"));
+                    dto.setNombreCompleto(rs.getString("nombreCompleto"));
+                    dto.setCorreo(rs.getString("correo"));
+                    dto.setCedula(rs.getString("cedula"));
+                    dto.setNombreMateria(rs.getString("nombreMateria"));
+                    dto.setEstado(rs.getString("estado"));
+                    lista.add(dto);
+                }
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

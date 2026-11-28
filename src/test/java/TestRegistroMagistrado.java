@@ -15,81 +15,77 @@ import java.time.LocalTime;
 import java.util.List;
 
 public class TestRegistroMagistrado {
-    public static void main(String[] args) {
-        PonenciaService service = new PonenciaService();
-        Long idMagistradoPrueba = 1L;
-        Long idMagistradoIntruso = 99L;
-        Long idToca = 1L;
+ // Ajusta a tu paquete
 
-        System.out.println("==========================================");
-        System.out.println("1. PROBANDO LISTADO DE PONENCIAS");
-        System.out.println("==========================================");
-        List<ListaPonenciaDto> ponencias = service.listarPonencias(idMagistradoPrueba,idToca);
-        System.out.println("Total de ponencias encontradas: " + ponencias.size());
-        for (ListaPonenciaDto p : ponencias) {
-            System.out.println("  -> ID: " + p.getId()
-                    + " | Toca: " + p.getFolioToca()
-                    + " | Título: " + p.getNombrePonencia()
-                    + " | Estado: " + p.getEstado()
-                    + " | Modificada: " + p.getFechaMod());
-        }
+        public static void main(String[] args) {
+            SalaService salaService = new SalaService();
+            MagistradoService magistradoService = new MagistradoService();
 
-        System.out.println("\n==========================================");
-        System.out.println("2. PROBANDO DETALLE Y SEGURIDAD DE SESIÓN");
-        System.out.println("==========================================");
-        ListaPonenciaDto infoValida = service.obtenerPonencia(idMagistradoPrueba, 2L);
-        if (infoValida != null) {
-            System.out.println("Consulta autorizada -> " + infoValida.getNombrePonencia() + " (" + infoValida.getEstado() + ")");
-        } else {
-            System.out.println("ERROR: No se encontró la ponencia 2.");
-        }
+            System.out.println("==========================================");
+            System.out.println("1. PROBANDO LISTADO Y BUSCADOR DE SALAS");
+            System.out.println("==========================================");
 
-        // Intento de consulta con otro magistrado (debe regresar null)
-        ListaPonenciaDto infoIntruso = service.obtenerPonencia(idMagistradoIntruso, 2L);
-        System.out.println("Consulta de magistrado no autorizado (ID 99) -> " + (infoIntruso == null ? "BLOQUEADO (null)" : "FALLÓ SEGURIDAD"));
+            List<ListaSalasDto> todasLasSalas = salaService.listarSalasConDetalle();
+            System.out.println("Total de salas registradas (sin filtro): " + todasLasSalas.size());
 
-        System.out.println("\n==========================================");
-        System.out.println("3. PROBANDO CREACIÓN (MÚLTIPLES PONENCIAS POR TOCA)");
-        System.out.println("==========================================");
-        // Prueba A: Crear una segunda ponencia en el Toca 1 (ahora debe permitirlo)
-        PonenciaBean segundaDelToca1 = new PonenciaBean();
-        segundaDelToca1.setIdToca(1L);
-        segundaDelToca1.setNombrePonencia("Segunda Ponencia / Acuerdo - Toca 00482/2026");
-        segundaDelToca1.setTexto("CONSIDERANDO: Segundo proyecto asociado al mismo toca...");
-        String resSegunda = service.crearPonencia(segundaDelToca1, idMagistradoPrueba);
-        System.out.println("Segunda ponencia en Toca 1 -> " + (resSegunda == null ? "OK (Creada en BD)" : resSegunda));
+            // Prueba con mayúsculas y minúsculas mezcladas
+            String[] filtrosSalas = {"cIvIl", "NORTE", "sin magistratura", "edificio a"};
+            for (String filtro : filtrosSalas) {
+                List<ListaSalasDto> resultado = salaService.listarSalasConDetalle(filtro);
+                System.out.println("\nFiltro '" + filtro + "' -> Encontradas: " + resultado.size());
+                for (ListaSalasDto s : resultado) {
+                    System.out.println("   - [" + s.getIdSala() + "] " + s.getNombreSala()
+                            + " | Materia: " + s.getNombreMateria()
+                            + " | Distrito: " + s.getNombreDistrito()
+                            + " | Magistrado: " + s.getNombreMagistrado());
+                }
+            }
 
-        // Prueba B: Crear ponencia en el Toca 3
-        PonenciaBean nueva = new PonenciaBean();
-        nueva.setIdToca(3L);
-        nueva.setNombrePonencia("Proyecto de Resolución - Toca 00458/2026");
-        nueva.setTexto("CONSIDERANDO: Primero.- Esta Sala es competente para conocer y resolver...");
-        String resCrear = service.crearPonencia(nueva, idMagistradoPrueba);
-        System.out.println("Creación válida en Toca 3 -> " + (resCrear == null ? "OK (Creada en BD)" : resCrear));
-        System.out.println("\n==========================================");
-        System.out.println("4. PROBANDO EDICIÓN Y BLOQUEO DE CERRADAS");
-        System.out.println("==========================================");
-        // Prueba A: Intentar editar la ponencia 1 que está en estado 'cerrada'
-        PonenciaBean editCerrada = new PonenciaBean();
-        editCerrada.setId(1L);
-        editCerrada.setNombrePonencia("Intento de cambio");
-        editCerrada.setTexto("Modificando sentencia ya cerrada...");
-        editCerrada.setEstado("activa");
-        System.out.println("Intento editar ponencia cerrada (ID 1) -> " + service.editarPonencia(editCerrada, idMagistradoPrueba));
+            System.out.println("\n==========================================");
+            System.out.println("2. PROBANDO LISTADO Y BUSCADOR DE MAGISTRADOS");
+            System.out.println("==========================================");
 
-        // Prueba B: Editar la ponencia 2 que está en estado 'activa'
-        PonenciaBean editValida = new PonenciaBean();
-        editValida.setId(2L);
-        editValida.setNombrePonencia("Proyecto de Sentencia Actualizado - Toca 00479/2026");
-        editValida.setTexto("RESULTANDO Y CONSIDERANDO: Se actualiza el proyecto con el análisis de los agravios expuestos...");
-        editValida.setEstado("borrador");
-        String resEditar = service.editarPonencia(editValida, idMagistradoPrueba);
-        System.out.println("Edición válida (ID 2 a 'borrador') -> " + (resEditar == null ? "OK (Actualizada)" : resEditar));
+            List<ListasMagistradosDto> todosLosMag = magistradoService.listarTodos();
+            System.out.println("Total de magistrados registrados (sin filtro): " + todosLosMag.size());
 
-        // Confirmar cambio en BD
-        ListaPonenciaDto verificada = service.obtenerPonencia(idMagistradoPrueba, 2L);
-        if (verificada != null) {
-            System.out.println("Estado actual en BD de ID 2: " + verificada.getEstado() + " | Nuevo título: " + verificada.getNombrePonencia());
+            String[] filtrosMag = {"ELENA", "pj-001", "pEnAl", "poderjudicial.gob.mx"};
+            for (String filtro : filtrosMag) {
+                List<ListasMagistradosDto> resultado = magistradoService.listarTodos(filtro);
+                System.out.println("\nFiltro '" + filtro + "' -> Encontrados: " + resultado.size());
+                for (ListasMagistradosDto m : resultado) {
+                    System.out.println("   - [" + m.getIdMag() + "] " + m.getNombreCompleto()
+                            + " | Cédula: " + m.getCedula()
+                            + " | Materia: " + m.getNombreMateria()
+                            + " | Correo: " + m.getCorreo());
+                }
+            }
+
+            System.out.println("\n==========================================");
+            System.out.println("3. PROBANDO BLOQUEO DE DOBLE ASIGNACIÓN");
+            System.out.println("==========================================");
+
+            // Detectamos automáticamente una sala libre y un magistrado que YA esté asignado a otra sala
+            Long idSalaLibre = null;
+            Long idMagYaAsignado = null;
+
+            for (ListaSalasDto s : todasLasSalas) {
+                if (s.getIdMagistrado() == null && "Activo".equals(s.getEstado()) && idSalaLibre == null) {
+                    idSalaLibre = s.getIdSala();
+                }
+                if (s.getIdMagistrado() != null && idMagYaAsignado == null) {
+                    idMagYaAsignado = s.getIdMagistrado();
+                }
+            }
+
+            if (idSalaLibre != null && idMagYaAsignado != null) {
+                try {
+                    salaService.asignacion(idSalaLibre, idMagYaAsignado);
+                    System.out.println("ERROR: Permitió asignar un magistrado que ya estaba ocupado en otra sala.");
+                } catch (IllegalArgumentException e) {
+                    System.out.println("BLOQUEO CORRECTO -> " + e.getMessage());
+                }
+            } else {
+                System.out.println("AVISO: Se necesita al menos una sala activa libre y un magistrado ocupado para probar doble asignación.");
+            }
         }
     }
-}
