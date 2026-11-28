@@ -1,9 +1,11 @@
 import mx.edu.utez.gestiondetocasendemandas.model.UsuarioBean;
 import mx.edu.utez.gestiondetocasendemandas.model.dto.*;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.MagistradoBean;
+import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.PonenciaBean;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.TocaBean;
 import mx.edu.utez.gestiondetocasendemandas.service.MagistradoService;
+import mx.edu.utez.gestiondetocasendemandas.service.PonenciaService;
 import mx.edu.utez.gestiondetocasendemandas.service.SalaService;
 import mx.edu.utez.gestiondetocasendemandas.service.TocaService;
 
@@ -14,93 +16,80 @@ import java.util.List;
 
 public class TestRegistroMagistrado {
     public static void main(String[] args) {
-        TocaService service = new TocaService();
+        PonenciaService service = new PonenciaService();
         Long idMagistradoPrueba = 1L;
-        Long idTocaPrueba = 1L; // El toca "00482/2026" que está 'por programar'
+        Long idMagistradoIntruso = 99L;
+        Long idToca = 1L;
 
         System.out.println("==========================================");
-        System.out.println("1. PROBANDO KPIS DEL DASHBOARD");
+        System.out.println("1. PROBANDO LISTADO DE PONENCIAS");
         System.out.println("==========================================");
-        System.out.println("Próximas audiencias (hoy/mañana): " + service.contarProximasAudiencias(idMagistradoPrueba));
-        System.out.println("Recibidas este mes: " + service.contarRecibidasMes(idMagistradoPrueba));
-        System.out.println("Resueltos este mes: " + service.contarResueltosMes(idMagistradoPrueba));
-
-        System.out.println("\n==========================================");
-        System.out.println("2. PROBANDO AUDIENCIAS DE HOY");
-        System.out.println("==========================================");
-        List<ListarTocasPorHorarioDto> hoy = service.obtenerAudienciasHoy(idMagistradoPrueba);
-        for (ListarTocasPorHorarioDto aud : hoy) {
-            System.out.println("- Folio: " + aud.getFolioToca() + " | Hora: " + aud.getHorario() + " | Sala: " + aud.getNombreSala());
+        List<ListaPonenciaDto> ponencias = service.listarPonencias(idMagistradoPrueba,idToca);
+        System.out.println("Total de ponencias encontradas: " + ponencias.size());
+        for (ListaPonenciaDto p : ponencias) {
+            System.out.println("  -> ID: " + p.getId()
+                    + " | Toca: " + p.getFolioToca()
+                    + " | Título: " + p.getNombrePonencia()
+                    + " | Estado: " + p.getEstado()
+                    + " | Modificada: " + p.getFechaMod());
         }
 
         System.out.println("\n==========================================");
-        System.out.println("3. PROBANDO LISTADO GENERAL Y FILTROS");
+        System.out.println("2. PROBANDO DETALLE Y SEGURIDAD DE SESIÓN");
         System.out.println("==========================================");
-        List<ListaTocasDto> todos = service.obtenerTocasDashboard(idMagistradoPrueba, "", "todos", 0, 0);
-        System.out.println("Total tocas listados sin filtro: " + todos.size());
-
-        List<ListaTocasDto> filtrados = service.obtenerTocasDashboard(idMagistradoPrueba, "Tercero", "por programar", 11, 2026);
-        System.out.println("Tocas filtrados ('Tercero' + 'por programar' + Nov 2026): " + filtrados.size());
-        for (ListaTocasDto t : filtrados) {
-            System.out.println("  -> " + t.getFolioToca() + " | Juzgado: " + t.getOrganoDeOrigen() + " | Estado: " + t.getEstado());
-        }
-
-        System.out.println("\n==========================================");
-        System.out.println("4. PROBANDO DETALLE DEL TOCA (MODAL)");
-        System.out.println("==========================================");
-        DetalleTocaDto detalle = service.obtenerDetalleToca(idTocaPrueba);
-        if (detalle != null) {
-            System.out.println("Toca: " + detalle.getFolioToca() + " (" + detalle.getEstado() + ")");
-            System.out.println("Expediente: " + detalle.getNumeroExpediente());
-            System.out.println("Materia: " + detalle.getMateria());
-            System.out.println("Juzgado origen: " + detalle.getOrganoDeOrigen());
-            System.out.println("Sala y Distrito: " + detalle.getNombreSala() + " - " + detalle.getDistrito());
-            System.out.println("Magistrado: " + detalle.getNombreMagistrado());
-            System.out.println("Síntesis: " + detalle.getSintesis());
+        ListaPonenciaDto infoValida = service.obtenerPonencia(idMagistradoPrueba, 2L);
+        if (infoValida != null) {
+            System.out.println("Consulta autorizada -> " + infoValida.getNombrePonencia() + " (" + infoValida.getEstado() + ")");
         } else {
-            System.out.println("ERROR: No se encontró el detalle del toca.");
+            System.out.println("ERROR: No se encontró la ponencia 2.");
         }
+
+        // Intento de consulta con otro magistrado (debe regresar null)
+        ListaPonenciaDto infoIntruso = service.obtenerPonencia(idMagistradoIntruso, 2L);
+        System.out.println("Consulta de magistrado no autorizado (ID 99) -> " + (infoIntruso == null ? "BLOQUEADO (null)" : "FALLÓ SEGURIDAD"));
 
         System.out.println("\n==========================================");
-        System.out.println("5. PROBANDO VALIDACIONES DEL SERVICE");
+        System.out.println("3. PROBANDO CREACIÓN (MÚLTIPLES PONENCIAS POR TOCA)");
         System.out.println("==========================================");
-        // Prueba A: Fecha pasada (debe bloquearla)
-        TocaBean tocaInvalido = new TocaBean();
-        tocaInvalido.setIdToca(idTocaPrueba);
-        tocaInvalido.setFechaAudiencia(LocalDate.of(2020, 1, 10));
-        tocaInvalido.setHorario(LocalTime.of(10, 0));
-        tocaInvalido.setModalidad("presencial");
-        System.out.println("Intento fecha pasada -> " + service.programarAudiencia(tocaInvalido));
+        // Prueba A: Crear una segunda ponencia en el Toca 1 (ahora debe permitirlo)
+        PonenciaBean segundaDelToca1 = new PonenciaBean();
+        segundaDelToca1.setIdToca(1L);
+        segundaDelToca1.setNombrePonencia("Segunda Ponencia / Acuerdo - Toca 00482/2026");
+        segundaDelToca1.setTexto("CONSIDERANDO: Segundo proyecto asociado al mismo toca...");
+        String resSegunda = service.crearPonencia(segundaDelToca1, idMagistradoPrueba);
+        System.out.println("Segunda ponencia en Toca 1 -> " + (resSegunda == null ? "OK (Creada en BD)" : resSegunda));
 
-        // Prueba B: Horario fuera de jornada (debe bloquearlo)
-        LocalDate proximoDiaHabil = obtenerSiguienteDiaHabil(LocalDate.now().plusDays(1));
-        tocaInvalido.setFechaAudiencia(proximoDiaHabil);
-        tocaInvalido.setHorario(LocalTime.of(22, 0));
-        System.out.println("Intento hora 22:00 -> " + service.programarAudiencia(tocaInvalido));
+        // Prueba B: Crear ponencia en el Toca 3
+        PonenciaBean nueva = new PonenciaBean();
+        nueva.setIdToca(3L);
+        nueva.setNombrePonencia("Proyecto de Resolución - Toca 00458/2026");
+        nueva.setTexto("CONSIDERANDO: Primero.- Esta Sala es competente para conocer y resolver...");
+        String resCrear = service.crearPonencia(nueva, idMagistradoPrueba);
+        System.out.println("Creación válida en Toca 3 -> " + (resCrear == null ? "OK (Creada en BD)" : resCrear));
+        System.out.println("\n==========================================");
+        System.out.println("4. PROBANDO EDICIÓN Y BLOQUEO DE CERRADAS");
+        System.out.println("==========================================");
+        // Prueba A: Intentar editar la ponencia 1 que está en estado 'cerrada'
+        PonenciaBean editCerrada = new PonenciaBean();
+        editCerrada.setId(1L);
+        editCerrada.setNombrePonencia("Intento de cambio");
+        editCerrada.setTexto("Modificando sentencia ya cerrada...");
+        editCerrada.setEstado("activa");
+        System.out.println("Intento editar ponencia cerrada (ID 1) -> " + service.editarPonencia(editCerrada, idMagistradoPrueba));
 
-        // Prueba C: Programación válida (debe guardar y devolver null)
-        TocaBean tocaValido = new TocaBean();
-        tocaValido.setIdToca(idTocaPrueba);
-        tocaValido.setFechaAudiencia(proximoDiaHabil);
-        tocaValido.setHorario(LocalTime.of(10, 30));
-        tocaValido.setModalidad("presencial");
-        String resultadoProgramar = service.programarAudiencia(tocaValido);
-        System.out.println("Programación válida (" + proximoDiaHabil + " 10:30) -> " + (resultadoProgramar == null ? "OK (Guardado)" : resultadoProgramar));
+        // Prueba B: Editar la ponencia 2 que está en estado 'activa'
+        PonenciaBean editValida = new PonenciaBean();
+        editValida.setId(2L);
+        editValida.setNombrePonencia("Proyecto de Sentencia Actualizado - Toca 00479/2026");
+        editValida.setTexto("RESULTANDO Y CONSIDERANDO: Se actualiza el proyecto con el análisis de los agravios expuestos...");
+        editValida.setEstado("borrador");
+        String resEditar = service.editarPonencia(editValida, idMagistradoPrueba);
+        System.out.println("Edición válida (ID 2 a 'borrador') -> " + (resEditar == null ? "OK (Actualizada)" : resEditar));
 
-        // Verificamos que el estado cambió a 'programada' en BD
-        DetalleTocaDto detalleActualizado = service.obtenerDetalleToca(idTocaPrueba);
-        System.out.println("Nuevo estado en BD: " + detalleActualizado.getEstado() + " | Fecha: " + detalleActualizado.getFechaAudiencia() + " " + detalleActualizado.getHorario());
-
-        // Prueba D: Cambiar estado a 'resuelto'
-        String resultadoEstado = service.cambiarEstado(idTocaPrueba, "resuelto");
-        System.out.println("Cambio a 'resuelto' -> " + (resultadoEstado == null ? "OK (Actualizado)" : resultadoEstado));
-    }
-
-    // Método auxiliar para evitar sábado/domingo en la prueba automática
-    private static LocalDate obtenerSiguienteDiaHabil(LocalDate fecha) {
-        while (fecha.getDayOfWeek() == DayOfWeek.SATURDAY || fecha.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            fecha = fecha.plusDays(1);
+        // Confirmar cambio en BD
+        ListaPonenciaDto verificada = service.obtenerPonencia(idMagistradoPrueba, 2L);
+        if (verificada != null) {
+            System.out.println("Estado actual en BD de ID 2: " + verificada.getEstado() + " | Nuevo título: " + verificada.getNombrePonencia());
         }
-        return fecha;
     }
 }

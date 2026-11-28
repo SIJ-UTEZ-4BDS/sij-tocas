@@ -8,6 +8,15 @@ public class PonenciaBean {
     private Long idToca;
     private String estado;
     private LocalDate fechaMod;
+    private String nombrePonencia;
+
+    public String getNombrePonencia() {
+        return nombrePonencia;
+    }
+
+    public void setNombrePonencia(String nombrePonencia) {
+        this.nombrePonencia = nombrePonencia;
+    }
 
     public LocalDate getFechaMod() {
         return fechaMod;
