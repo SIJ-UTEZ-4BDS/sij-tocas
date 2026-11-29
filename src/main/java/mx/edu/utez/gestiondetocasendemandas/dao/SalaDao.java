@@ -10,42 +10,52 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-
-public class SalaDao implements CrudBase<SalaBean>{
+public class SalaDao implements CrudBase<SalaBean> {
 
     private static final String sql_listar_o_buscar =
-            "SELECT s.idSala, s.nombreSala, s.estado, s.idMagistrado, " +
-                    "d.nombre_distrito AS nombreDistrito, " +
-                    "d.municipio_cabecera AS ubicacion_texto, " +
-                    "mat.nombre_materia AS nombreMateria, " +
-                    "CONCAT(m.nombre_magistrado, ' ', m.apellido) AS nombre_magistrado " +
-                    "FROM sala s " +
-                    "INNER JOIN distrito d ON s.idDistrito = d.id " +
-                    "INNER JOIN materia mat ON s.idMateria = mat.id " +
-                    "LEFT JOIN magistrado m ON s.idMagistrado = m.id " +
-                    "WHERE LOWER(s.nombreSala) LIKE ? " +
-                    "OR LOWER(d.nombre_distrito) LIKE ? " +
-                    "OR LOWER(d.municipio_cabecera) LIKE ? " +
-                    "OR LOWER(mat.nombre_materia) LIKE ? " +
-                    "OR LOWER(COALESCE(CONCAT(m.nombre_magistrado, ' ', m.apellido), 'sin magistratura asignada')) LIKE ?";
+            "SELECT s.ID_SALA, s.NOMBRE_SALA, s.ESTADO, s.ID_MAGISTRADO, " +
+                    "       d.NOMBRE AS nombreDistrito, " +
+                    "       d.CABECERA AS ubicacion_texto, " +
+                    "       mat.NOMBRE AS nombreMateria, " +
+                    "       u.NOMBRE_COMPLETO AS nombre_magistrado " +
+                    "FROM SALAS s " +
+                    "INNER JOIN DISTRITOS d ON s.ID_DISTRITO = d.ID_DISTRITO " +
+                    "INNER JOIN MATERIAS mat ON s.ID_MATERIA = mat.ID_MATERIA " +
+                    "LEFT JOIN MAGISTRADOS m ON s.ID_MAGISTRADO = m.ID_MAGISTRADO " +
+                    "LEFT JOIN USUARIOS u ON m.ID_USUARIO = u.ID_USUARIO " +
+                    "WHERE LOWER(s.NOMBRE_SALA) LIKE ? " +
+                    "   OR LOWER(d.NOMBRE) LIKE ? " +
+                    "   OR LOWER(COALESCE(d.CABECERA, '')) LIKE ? " +
+                    "   OR LOWER(mat.NOMBRE) LIKE ? " +
+                    "   OR LOWER(COALESCE(u.NOMBRE_COMPLETO, 'sin magistratura asignada')) LIKE ?";
 
-    private static final String sql_contar_todos="SELECT COUNT(*) from sala";
-    private static final String sql_insertar="INSERT INTO sala (nombreSala,idDistrito,idMateria,estado) VALUES (?,?,?,?)";
+    private static final String sql_contar_todos =
+            "SELECT COUNT(*) FROM SALAS";
 
-    private static final String sql_buscar_id = "SElECT * FROM sala WHERE idSala=?";
+    private static final String sql_insertar =
+            "INSERT INTO SALAS (NOMBRE_SALA, ID_DISTRITO, ID_MATERIA, ESTADO) VALUES (?, ?, ?, ?)";
 
-    private static final String sql_actualizar="UPDATE sala SET nombreSala=?,idDistrito=?,idMateria=?,estado=? WHERE idSala=?";
+    private static final String sql_buscar_id =
+            "SELECT ID_SALA, NOMBRE_SALA, ID_DISTRITO, ID_MATERIA, ID_MAGISTRADO, ESTADO " +
+                    "FROM SALAS WHERE ID_SALA = ?";
 
-    private static final String sql_buscar_estado="SELECT COUNT(*) FROM sala WHERE estado=?";
+    private static final String sql_actualizar =
+            "UPDATE SALAS SET NOMBRE_SALA = ?, ID_DISTRITO = ?, ID_MATERIA = ?, ESTADO = ? WHERE ID_SALA = ?";
 
-    private static final String sql_asignacion="UPDATE sala SET idMagistrado=? WHERE idSala=?";
+    private static final String sql_buscar_estado =
+            "SELECT COUNT(*) FROM SALAS WHERE ESTADO = ?";
+
+    private static final String sql_asignacion =
+            "UPDATE SALAS SET ID_MAGISTRADO = ? WHERE ID_SALA = ?";
 
     private static final String sql_tieneMagistradoAsignado =
-            "SELECT idMagistrado FROM sala WHERE idSala = ? AND idMagistrado IS NOT NULL";
+            "SELECT ID_MAGISTRADO FROM SALAS WHERE ID_SALA = ? AND ID_MAGISTRADO IS NOT NULL";
 
     private static final String sql_actualizarEstadoSala =
-            "UPDATE sala SET estado = ? WHERE idSala = ?";
-    private static final String sql_desasignar = "UPDATE sala SET idMagistrado = NULL WHERE idSala = ?";
+            "UPDATE SALAS SET ESTADO = ? WHERE ID_SALA = ?";
+
+    private static final String sql_desasignar =
+            "UPDATE SALAS SET ID_MAGISTRADO = NULL WHERE ID_SALA = ?";
 
     public boolean desasignar(Long idSala) {
         try (Connection conexion = Conexion.getConexion();
@@ -58,6 +68,7 @@ public class SalaDao implements CrudBase<SalaBean>{
             return false;
         }
     }
+
     public boolean tieneMagistradoAsignado(Long idSala) {
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_tieneMagistradoAsignado)) {
@@ -76,7 +87,7 @@ public class SalaDao implements CrudBase<SalaBean>{
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_actualizarEstadoSala)) {
 
-            prs.setString(1, nuevoEstado.toLowerCase());
+            prs.setString(1, nuevoEstado.trim());
             prs.setLong(2, idSala);
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -84,8 +95,6 @@ public class SalaDao implements CrudBase<SalaBean>{
             return false;
         }
     }
-
-
 
     public List<ListaSalasDto> listarSalasConDetalle(String texto) {
         List<ListaSalasDto> lista = new ArrayList<>();
@@ -103,14 +112,14 @@ public class SalaDao implements CrudBase<SalaBean>{
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     ListaSalasDto dto = new ListaSalasDto();
-                    dto.setIdSala(rs.getLong("idSala"));
-                    dto.setNombreSala(rs.getString("nombreSala"));
-                    dto.setEstado(rs.getString("estado"));
+                    dto.setIdSala(rs.getLong("ID_SALA"));
+                    dto.setNombreSala(rs.getString("NOMBRE_SALA"));
+                    dto.setEstado(rs.getString("ESTADO"));
                     dto.setNombreDistrito(rs.getString("nombreDistrito"));
                     dto.setNombreMateria(rs.getString("nombreMateria"));
                     dto.setUbicacionTexto(rs.getString("ubicacion_texto"));
 
-                    long idMag = rs.getLong("idMagistrado");
+                    long idMag = rs.getLong("ID_MAGISTRADO");
                     if (!rs.wasNull()) {
                         dto.setIdMagistrado(idMag);
                         dto.setNombreMagistrado(rs.getString("nombre_magistrado"));
@@ -129,41 +138,40 @@ public class SalaDao implements CrudBase<SalaBean>{
 
     @Override
     public SalaBean buscarPorId(Long id) {
-        SalaBean sala=null;
-        try(Connection conexion=Conexion.getConexion();
-            PreparedStatement prs=conexion.prepareStatement(sql_buscar_id)
-        ){
+        SalaBean sala = null;
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_buscar_id)) {
+
             prs.setLong(1, id);
 
             try (ResultSet rs = prs.executeQuery()) {
                 if (rs.next()) {
                     sala = new SalaBean();
-                    sala.setIdSala(rs.getLong("idSala"));
-                    sala.setNombre(rs.getString("nombreSala"));
-                    sala.setEstado(rs.getString("estado"));
-                    sala.setIdDistrito(rs.getLong("idDistrito"));
-                    sala.setIdMateria(rs.getLong("idMateria"));
+                    sala.setIdSala(rs.getLong("ID_SALA"));
+                    sala.setNombreSala(rs.getString("NOMBRE_SALA"));
+                    sala.setEstado(rs.getString("ESTADO"));
+                    sala.setIdDistrito(rs.getLong("ID_DISTRITO"));
+                    sala.setIdMateria(rs.getLong("ID_MATERIA"));
 
-                    long idMagistrado = rs.getLong("idMagistrado");
+                    long idMagistrado = rs.getLong("ID_MAGISTRADO");
                     sala.setIdMagistrado(rs.wasNull() ? null : idMagistrado);
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-
         return sala;
     }
 
     @Override
     public boolean guardar(SalaBean sala) {
-        try(Connection conexion=Conexion.getConexion();
-            PreparedStatement prs=conexion.prepareStatement(sql_insertar);
-            ){
-            prs.setString(1, sala.getNombre());
-            prs.setLong(2, sala.getIdDistrito()) ;
-            prs.setLong(3,sala.getIdMateria());
-            prs.setString(4, sala.getEstado() != null ? sala.getEstado() : "Activo");
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_insertar)) {
+
+            prs.setString(1, sala.getNombreSala());
+            prs.setLong(2, sala.getIdDistrito());
+            prs.setLong(3, sala.getIdMateria());
+            prs.setString(4, sala.getEstado() != null ? sala.getEstado().trim() : "sinAsignar");
 
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -177,10 +185,10 @@ public class SalaDao implements CrudBase<SalaBean>{
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_actualizar)) {
 
-            prs.setString(1, sala.getNombre());
+            prs.setString(1, sala.getNombreSala());
             prs.setLong(2, sala.getIdDistrito());
             prs.setLong(3, sala.getIdMateria());
-            prs.setString(4, sala.getEstado());
+            prs.setString(4, sala.getEstado().trim());
             prs.setLong(5, sala.getIdSala());
 
             return prs.executeUpdate() > 0;
@@ -190,10 +198,11 @@ public class SalaDao implements CrudBase<SalaBean>{
         }
     }
 
-    public int contarPorEstado(String estado){
-        try(Connection conexion=Conexion.getConexion();
-        PreparedStatement prs= conexion.prepareStatement(sql_buscar_estado)){
-            prs.setString(1,estado);
+    public int contarPorEstado(String estado) {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_buscar_estado)) {
+
+            prs.setString(1, estado);
             try (ResultSet rs = prs.executeQuery()) {
                 if (rs.next()) {
                     return rs.getInt(1);
@@ -205,11 +214,11 @@ public class SalaDao implements CrudBase<SalaBean>{
         return 0;
     }
 
-    public int contarSalas(){
+    public int contarSalas() {
         try (Connection conexion = Conexion.getConexion();
-            PreparedStatement prs= conexion.prepareStatement(sql_contar_todos);
-            ResultSet rs= prs.executeQuery();
-        ){
+             PreparedStatement prs = conexion.prepareStatement(sql_contar_todos);
+             ResultSet rs = prs.executeQuery()) {
+
             if (rs.next()) {
                 return rs.getInt(1);
             }
@@ -219,18 +228,16 @@ public class SalaDao implements CrudBase<SalaBean>{
         return 0;
     }
 
-    public boolean asignacion(SalaBean sala,Long magistrado){
-        try(Connection conexion=Conexion.getConexion();
-        PreparedStatement prs= conexion.prepareStatement(sql_asignacion)
-        ){
-            prs.setLong(1,magistrado);
+    public boolean asignacion(SalaBean sala, Long magistrado) {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_asignacion)) {
+
+            prs.setLong(1, magistrado);
             prs.setLong(2, sala.getIdSala());
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
-
     }
-
 }

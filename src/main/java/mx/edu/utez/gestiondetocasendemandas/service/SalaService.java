@@ -6,18 +6,32 @@ import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaSalasDto;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.MagistradoBean;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
 
+import java.util.Arrays;
 import java.util.List;
-
 public class SalaService {
-    private SalaDao dao = new SalaDao();
+
+    private final SalaDao dao = new SalaDao();
+    private final MagistradoDao magistradoDao = new MagistradoDao();
+
+    private static final List<String> ESTADOS_VALIDOS = Arrays.asList(
+            "sinAsignar", "asignada", "inactiva"
+    );
 
     public boolean guardar(SalaBean sala) {
         if (sala == null) {
             throw new IllegalArgumentException("Los datos de la sala son obligatorios.");
         }
         validarDatosObligatorios(sala);
+
+        sala.setNombreSala(sala.getNombreSala().trim());
         if (sala.getEstado() == null || sala.getEstado().trim().isEmpty()) {
-            sala.setEstado("Activo");
+            sala.setEstado("sinAsignar");
+        } else {
+            String estadoNorm = sala.getEstado().trim();
+            if (!"sinAsignar".equals(estadoNorm) && !"inactiva".equals(estadoNorm)) {
+                throw new IllegalArgumentException("Una sala nueva solo puede crearse como 'sinAsignar' o 'inactiva'.");
+            }
+            sala.setEstado(estadoNorm);
         }
         return dao.guardar(sala);
     }
@@ -32,16 +46,26 @@ public class SalaService {
             throw new IllegalArgumentException("Se debe asignar un estado a la sala.");
         }
 
+        String estadoNorm = nueva.getEstado().trim();
+        if (!ESTADOS_VALIDOS.contains(estadoNorm)) {
+            throw new IllegalArgumentException("Estado de sala no válido: " + estadoNorm);
+        }
+
         SalaBean actual = dao.buscarPorId(nueva.getIdSala());
         if (actual == null) {
             throw new IllegalArgumentException("La sala seleccionada no existe.");
         }
 
-
-        if (!nueva.getEstado().equals(actual.getEstado()) && dao.tieneMagistradoAsignado(nueva.getIdSala())) {
+        boolean tieneMagistrado = dao.tieneMagistradoAsignado(nueva.getIdSala());
+        if (!estadoNorm.equals(actual.getEstado()) && tieneMagistrado) {
             throw new IllegalArgumentException("No puedes editar el estado de la sala si no desasignas al magistrado primero.");
         }
+        if ("asignada".equals(estadoNorm) && !tieneMagistrado) {
+            throw new IllegalArgumentException("No puedes marcar la sala como 'asignada' sin un magistrado asignado.");
+        }
 
+        nueva.setNombreSala(nueva.getNombreSala().trim());
+        nueva.setEstado(estadoNorm);
         return dao.actualizar(nueva);
     }
 
@@ -49,15 +73,15 @@ public class SalaService {
         if (idSala == null || idSala <= 0) {
             throw new IllegalArgumentException("El ID de la sala es inválido.");
         }
-        if (!"Activo".equals(nuevoEstado) && !"Inactivo".equals(nuevoEstado)) {
-            throw new IllegalArgumentException("Estado inválido.");
+        if (nuevoEstado == null || (!"sinAsignar".equals(nuevoEstado.trim()) && !"inactiva".equals(nuevoEstado.trim()))) {
+            throw new IllegalArgumentException("Estado inválido. Solo se permite cambiar entre 'sinAsignar' e 'inactiva'.");
         }
 
         if (dao.tieneMagistradoAsignado(idSala)) {
             throw new IllegalArgumentException("No puedes editar el estado de la sala si no desasignas al magistrado primero.");
         }
 
-        return dao.cambiarEstadoSala(idSala, nuevoEstado);
+        return dao.cambiarEstadoSala(idSala, nuevoEstado.trim());
     }
 
     public SalaBean buscarPorId(Long id) {
@@ -69,9 +93,9 @@ public class SalaService {
 
     public int contarSalasPorEstado(String estado) {
         if (estado == null || estado.trim().isEmpty()) {
-            throw new IllegalArgumentException("No existe ninguna sala con estado: " + estado);
+            throw new IllegalArgumentException("Debe indicar un estado válido.");
         }
-        return dao.contarPorEstado(estado);
+        return dao.contarPorEstado(estado.trim());
     }
 
     public int contarSalas() {
@@ -79,7 +103,7 @@ public class SalaService {
     }
 
     private void validarDatosObligatorios(SalaBean sala) {
-        if (sala.getNombre() == null || sala.getNombre().trim().isEmpty()) {
+        if (sala.getNombreSala() == null || sala.getNombreSala().trim().isEmpty()) {
             throw new IllegalArgumentException("Se debe asignar un nombre a la sala.");
         }
         if (sala.getIdDistrito() == null || sala.getIdDistrito() <= 0) {
@@ -91,7 +115,6 @@ public class SalaService {
     }
 
     public boolean asignacion(Long idSala, Long idMagistrado) {
-        MagistradoDao magistradoDao = new MagistradoDao();
         if (idSala == null || idSala <= 0) {
             throw new IllegalArgumentException("Debe seleccionar una sala válida.");
         }
@@ -100,12 +123,12 @@ public class SalaService {
         }
 
         SalaBean sala = dao.buscarPorId(idSala);
-        if (sala == null || !"Activo".equals(sala.getEstado())) {
+        if (sala == null || "inactiva".equalsIgnoreCase(sala.getEstado())) {
             throw new IllegalArgumentException("La sala seleccionada no existe o está inactiva.");
         }
 
         MagistradoBean mag = magistradoDao.buscarPorId(idMagistrado);
-        if (mag == null || mag.getUsuario() == null || !"Activo".equals(mag.getUsuario().getEstado())) {
+        if (mag == null || mag.getUsuario() == null || mag.getUsuario().getActivo() != 1) {
             throw new IllegalArgumentException("El magistrado no existe o está inactivo.");
         }
 
@@ -116,14 +139,24 @@ public class SalaService {
             throw new IllegalArgumentException("Este magistrado ya está asignado a otra sala. Desasígnalo primero.");
         }
 
-        return dao.asignacion(sala, idMagistrado);
+        boolean asignado = dao.asignacion(sala, idMagistrado);
+        if (asignado) {
+            dao.cambiarEstadoSala(idSala, "asignada");
+        }
+        return asignado;
     }
+
     public boolean desasignar(Long idSala) {
         if (idSala == null || idSala <= 0) {
             throw new IllegalArgumentException("Debe seleccionar una sala válida.");
         }
-        return dao.desasignar(idSala);
+        boolean desasignado = dao.desasignar(idSala);
+        if (desasignado) {
+            dao.cambiarEstadoSala(idSala, "sinAsignar");
+        }
+        return desasignado;
     }
+
     public List<ListaSalasDto> listarSalasConDetalle() {
         return dao.listarSalasConDetalle(null);
     }

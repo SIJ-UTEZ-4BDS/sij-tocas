@@ -11,17 +11,24 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
-
 public class TocaService {
+
     private final TocaDao tocaDao = new TocaDao();
+
+    private static final List<String> ESTADOS_VALIDOS = Arrays.asList(
+            "porProgramar", "programada", "enProceso", "resuelto"
+    );
 
     public List<ListaTocasDto> obtenerTocasDashboard(Long idMagistrado, String texto, String estado, int mes, int anio) {
         if (idMagistrado == null || idMagistrado <= 0) {
             return List.of();
         }
 
+
+        tocaDao.liberarAudienciasVencidas(idMagistrado);
+
         boolean sinTexto = (texto == null || texto.trim().isEmpty());
-        boolean sinEstado = (estado == null || estado.trim().isEmpty() || "todos".equalsIgnoreCase(estado));
+        boolean sinEstado = (estado == null || estado.trim().isEmpty() || "todos".equalsIgnoreCase(estado.trim()));
         boolean sinFecha = (mes <= 0 && anio <= 0);
 
         if (sinTexto && sinEstado && sinFecha) {
@@ -59,7 +66,6 @@ public class TocaService {
         }
         return tocaDao.obtenerDetalleToca(idToca);
     }
-
     public String programarAudiencia(TocaBean toca) {
         if (toca == null || toca.getIdToca() == null || toca.getIdToca() <= 0) {
             return "El toca seleccionado no es válido.";
@@ -91,10 +97,30 @@ public class TocaService {
         if (toca.getModalidad() == null || toca.getModalidad().trim().isEmpty()) {
             return "Debes seleccionar la modalidad de la audiencia.";
         }
+
         String mod = toca.getModalidad().trim().toLowerCase();
         if (!mod.equals("presencial") && !mod.equals("virtual") && !mod.equals("en linea")) {
             return "La modalidad seleccionada no es válida.";
         }
+
+        DetalleTocaDto actual = tocaDao.obtenerDetalleToca(toca.getIdToca());
+        if (actual == null) {
+            return "El toca seleccionado no existe.";
+        }
+        if ("resuelto".equals(actual.getEstado())) {
+            return "No se puede programar audiencia a un toca que ya está resuelto.";
+        }
+
+        if (actual.getFechaRecibido() != null && toca.getFechaAudiencia().isBefore(actual.getFechaRecibido())) {
+            return "La fecha de audiencia no puede ser anterior a la fecha de recepción del toca (" + actual.getFechaRecibido() + ").";
+        }
+
+        if (actual.getFechaAudiencia() != null
+                && !actual.getFechaAudiencia().isBefore(LocalDate.now())
+                && toca.getFechaAudiencia().isBefore(actual.getFechaAudiencia())) {
+            return "Al reprogramar, la nueva fecha no puede ser anterior a la audiencia ya asignada (" + actual.getFechaAudiencia() + ").";
+        }
+
         toca.setModalidad(mod);
         boolean guardado = tocaDao.asignarHorario(toca);
         if (!guardado) {
@@ -113,7 +139,7 @@ public class TocaService {
             return "Debes indicar un estado.";
         }
 
-        String estadoNormalizado = nuevoEstado.trim().toLowerCase();
+        String estadoNormalizado = nuevoEstado.trim();
         if (!ESTADOS_VALIDOS.contains(estadoNormalizado)) {
             return "El estado '" + nuevoEstado + "' no está permitido.";
         }
@@ -136,11 +162,6 @@ public class TocaService {
             return "No se pudo actualizar el estado del toca.";
         }
 
-        return null; // Todo correcto
+        return null;
     }
-
-    private static final List<String> ESTADOS_VALIDOS = Arrays.asList(
-            "por programar", "programada", "en revision", "resuelto"
-    );
 }
-

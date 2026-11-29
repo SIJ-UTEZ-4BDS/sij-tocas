@@ -5,24 +5,26 @@ import mx.edu.utez.gestiondetocasendemandas.util.Conexion;
 
 import java.sql.*;
 
-public class UsuarioDao{
+public class UsuarioDao {
     private static final String SQL_INSERT =
-            "INSERT INTO usuario (correo, contra, rol, estado, idSistema) VALUES (?, ?, ?, ?, ?)";
+            "INSERT INTO USUARIOS (CORREO, CONTRASENA_HASH, ID_ROL, ACTIVO, NOMBRE_COMPLETO) " +
+                    "VALUES (?, ?, COALESCE(?, (SELECT ID_ROL FROM ROLES WHERE NOMBRE = 'MAGISTRADO')), ?, ?)";
 
-    private static final String SQL_ACTUALIZAR_CORREO =
-            "UPDATE usuario SET correo = ? WHERE idUsuario = ?";
+    private static final String SQL_ACTUALIZAR_DATOS =
+            "UPDATE USUARIOS SET NOMBRE_COMPLETO = ?, CORREO = ? WHERE ID_USUARIO = ?";
 
     private static final String SQL_CAMBIAR_ESTADO =
-            "UPDATE usuario SET estado = ? WHERE idUsuario = ?";
+            "UPDATE USUARIOS SET ACTIVO = ? WHERE ID_USUARIO = ?";
 
     public long guardar(UsuarioBean usr) {
         try (Connection con = Conexion.getConexion();
-             PreparedStatement prs = con.prepareStatement(SQL_INSERT, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement prs = con.prepareStatement(SQL_INSERT, new String[]{"ID_USUARIO"})) {
+
             prs.setString(1, usr.getCorreo());
             prs.setString(2, usr.getContra());
-            prs.setString(3, usr.getRol() != null ? usr.getRol() : "Magistrado");
-            prs.setString(4, usr.getEstado() != null ? usr.getEstado() : "Activo");
-            prs.setLong(5, usr.getIdSistema() != null ? usr.getIdSistema() : 1L);
+            prs.setObject(3, usr.getIdRol());
+            prs.setInt(4, usr.getActivo()); // int directo desde UsuarioBean
+            prs.setString(5, usr.getNombreCompleto());
 
             if (prs.executeUpdate() > 0) {
                 try (ResultSet rs = prs.getGeneratedKeys()) {
@@ -37,11 +39,13 @@ public class UsuarioDao{
         return 0;
     }
 
-    public boolean actualizarCorreo(Long idUsuario, String email) {
+    public boolean actualizarDatosUsuario(Long idUsuario, String nombreCompleto, String email) {
         try (Connection con = Conexion.getConexion();
-             PreparedStatement prs = con.prepareStatement(SQL_ACTUALIZAR_CORREO)) {
-            prs.setString(1, email);
-            prs.setLong(2, idUsuario);
+             PreparedStatement prs = con.prepareStatement(SQL_ACTUALIZAR_DATOS)) {
+
+            prs.setString(1, nombreCompleto);
+            prs.setString(2, email);
+            prs.setLong(3, idUsuario);
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -49,10 +53,11 @@ public class UsuarioDao{
         }
     }
 
-    public boolean cambiarEstado(Long idUsuario, String estado) {
+    public boolean cambiarEstado(Long idUsuario, int activo) {
         try (Connection con = Conexion.getConexion();
              PreparedStatement prs = con.prepareStatement(SQL_CAMBIAR_ESTADO)) {
-            prs.setString(1, estado);
+
+            prs.setInt(1, activo);
             prs.setLong(2, idUsuario);
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {

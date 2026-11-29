@@ -8,20 +8,20 @@ import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.PonenciaBean;
 
 import java.util.Arrays;
 import java.util.List;
-
 public class PonenciaService {
+
     private final PonenciaDao ponenciaDao = new PonenciaDao();
     private final TocaDao tocaDao = new TocaDao();
 
     private static final List<String> ESTADOS_VALIDOS = Arrays.asList(
-            "activa", "borrador", "cerrada"
+            "enProceso", "finalizada"
     );
 
-    public List<ListaPonenciaDto> listarPonencias(Long idMagistrado,Long idToca) {
-        if (idMagistrado == null || idMagistrado <= 0) {
+    public List<ListaPonenciaDto> listarPonencias(Long idMagistrado, Long idToca) {
+        if (idMagistrado == null || idMagistrado <= 0 || idToca == null || idToca <= 0) {
             return List.of();
         }
-        return ponenciaDao.listarPonencias(idMagistrado,idToca);
+        return ponenciaDao.listarPonencias(idMagistrado, idToca);
     }
 
     public ListaPonenciaDto obtenerPonencia(Long idMagistrado, Long idPonencia) {
@@ -41,9 +41,6 @@ public class PonenciaService {
         if (ponencia.getNombrePonencia() == null || ponencia.getNombrePonencia().trim().isEmpty()) {
             return "El título o nombre de la ponencia es obligatorio.";
         }
-        if (ponencia.getTexto() == null || ponencia.getTexto().trim().isEmpty()) {
-            return "El contenido de la ponencia no puede estar vacío.";
-        }
 
         DetalleTocaDto toca = tocaDao.obtenerDetalleToca(ponencia.getIdToca());
         if (toca == null) {
@@ -55,7 +52,7 @@ public class PonenciaService {
         }
 
         ponencia.setNombrePonencia(ponencia.getNombrePonencia().trim());
-        ponencia.setTexto(ponencia.getTexto().trim());
+        ponencia.setTexto(ponencia.getTexto() != null ? ponencia.getTexto().trim() : null);
 
         boolean creada = ponenciaDao.crearPonencia(ponencia);
         if (!creada) {
@@ -75,28 +72,30 @@ public class PonenciaService {
         if (ponencia.getNombrePonencia() == null || ponencia.getNombrePonencia().trim().isEmpty()) {
             return "El título de la ponencia es obligatorio.";
         }
-        if (ponencia.getTexto() == null || ponencia.getTexto().trim().isEmpty()) {
-            return "El texto de la ponencia no puede quedar vacío.";
-        }
 
         String estadoNorm = (ponencia.getEstado() == null || ponencia.getEstado().trim().isEmpty())
-                ? "activa"
-                : ponencia.getEstado().trim().toLowerCase();
+                ? "enProceso"
+                : ponencia.getEstado().trim();
 
         if (!ESTADOS_VALIDOS.contains(estadoNorm)) {
             return "El estado '" + ponencia.getEstado() + "' no está permitido.";
+        }
+
+        // Exige texto completo únicamente cuando la van a finalizar
+        if ("finalizada".equals(estadoNorm) && (ponencia.getTexto() == null || ponencia.getTexto().trim().isEmpty())) {
+            return "No puedes finalizar una ponencia con el contenido vacío.";
         }
 
         ListaPonenciaDto actual = ponenciaDao.obtenerInfoPonencia(idMagistrado, ponencia.getId());
         if (actual == null) {
             return "No se encontró la ponencia o no tienes permisos para editarla.";
         }
-        if ("cerrada".equalsIgnoreCase(actual.getEstado())) {
-            return "Esta ponencia ya está cerrada y no puede modificarse.";
+        if ("finalizada".equalsIgnoreCase(actual.getEstado())) {
+            return "Esta ponencia ya está finalizada y no puede modificarse.";
         }
 
         ponencia.setNombrePonencia(ponencia.getNombrePonencia().trim());
-        ponencia.setTexto(ponencia.getTexto().trim());
+        ponencia.setTexto(ponencia.getTexto() != null ? ponencia.getTexto().trim() : null);
         ponencia.setEstado(estadoNorm);
 
         boolean actualizada = ponenciaDao.editarPonencia(ponencia, idMagistrado);

@@ -5,7 +5,7 @@ public class SalaBean {
     private Long idDistrito;
     private Long idMagistrado;
     private Long idMateria;
-    private String nombre;
+    private String nombreSala;
     private String estado;
 
     public Long getIdSala() {
@@ -40,12 +40,12 @@ public class SalaBean {
         this.idMateria = idMateria;
     }
 
-    public String getNombre() {
-        return nombre;
+    public String getNombreSala() {
+        return nombreSala;
     }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
+    public void setNombreSala(String nombreSala) {
+        this.nombreSala = nombreSala;
     }
 
     public String getEstado() {

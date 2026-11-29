@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 public class TocaBean {
-    private String nombre;
+    private String folioToca;
     private Long idToca;
     private Long idMagistrado;
     private Long idExpediente;
@@ -22,12 +22,12 @@ public class TocaBean {
         this.modalidad = modalidad;
     }
 
-    public String getNombre() {
-        return nombre;
+    public String getFolioToca() {
+        return folioToca;
     }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
+    public void setFolioToca(String folioToca) {
+        this.folioToca = folioToca;
     }
 
     public Long getIdToca() {

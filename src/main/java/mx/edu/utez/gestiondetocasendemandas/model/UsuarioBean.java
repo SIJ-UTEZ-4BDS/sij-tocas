@@ -1,36 +1,78 @@
 package mx.edu.utez.gestiondetocasendemandas.model;
 
+import java.sql.Timestamp;
+
 public class UsuarioBean {
-    private Long id;
-    private Long idSistema;
-    private String rol;
-    private String contra;
+    private Long idUsuario;
+    private Long idRol;
     private String correo;
-    private String estado;
+    private String contra;
+    private String nombreCompleto;
+    private int activo; // 1 = Activo, 0 = Inactivo
+    private Timestamp fechaCreacion;
+    private Timestamp ultimoAcceso;
+    private String cargoEspecifico;
+    private String moduloAdscripcion;
+    private int intentosFallidos;
+    private Timestamp bloqueadoHasta;
 
-    public String getEstado() {
-        return estado;
+    public String getCargoEspecifico() {
+        return cargoEspecifico;
     }
 
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public void setCargoEspecifico(String cargoEspecifico) {
+        this.cargoEspecifico = cargoEspecifico;
     }
 
-    public Long getId() {
-        return id;
+    public String getModuloAdscripcion() {
+        return moduloAdscripcion;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setModuloAdscripcion(String moduloAdscripcion) {
+        this.moduloAdscripcion = moduloAdscripcion;
     }
 
-
-    public String getRol() {
-        return rol;
+    public int getIntentosFallidos() {
+        return intentosFallidos;
     }
 
-    public void setRol(String rol) {
-        this.rol = rol;
+    public void setIntentosFallidos(int intentosFallidos) {
+        this.intentosFallidos = intentosFallidos;
+    }
+
+    public Timestamp getBloqueadoHasta() {
+        return bloqueadoHasta;
+    }
+
+    public void setBloqueadoHasta(Timestamp bloqueadoHasta) {
+        this.bloqueadoHasta = bloqueadoHasta;
+    }
+
+    public String getNombreCompleto() {
+        return nombreCompleto;
+    }
+
+    public void setNombreCompleto(String nombreCompleto) {
+        this.nombreCompleto = nombreCompleto;
+    }
+
+    public UsuarioBean() {
+    }
+
+    public Long getIdUsuario() {
+        return idUsuario;
+    }
+
+    public void setIdUsuario(Long idUsuario) {
+        this.idUsuario = idUsuario;
+    }
+
+    public Long getIdRol() {
+        return idRol;
+    }
+
+    public void setIdRol(Long idRol) {
+        this.idRol = idRol;
     }
 
     public String getCorreo() {
@@ -41,19 +83,47 @@ public class UsuarioBean {
         this.correo = correo;
     }
 
-    public Long getIdSistema() {
-        return idSistema;
-    }
-
-    public void setIdSistema(Long idSistema) {
-        this.idSistema = idSistema;
-    }
-
     public String getContra() {
         return contra;
     }
 
     public void setContra(String contra) {
         this.contra = contra;
+    }
+
+    public Integer getActivo() {
+        return activo;
+    }
+
+    public void setActivo(Integer activo) {
+        this.activo = activo;
+    }
+
+    public Timestamp getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(Timestamp fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public Timestamp getUltimoAcceso() {
+        return ultimoAcceso;
+    }
+
+    public void setUltimoAcceso(Timestamp ultimoAcceso) {
+        this.ultimoAcceso = ultimoAcceso;
+    }
+
+    public Long getId() {
+        return this.idUsuario;
+    }
+
+    public void setId(Long id) {
+        this.idUsuario = id;
+    }
+
+    public void setActivo(int activo) {
+        this.activo = activo;
     }
 }
