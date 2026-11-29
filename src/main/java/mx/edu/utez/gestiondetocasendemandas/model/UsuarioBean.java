@@ -1,36 +1,33 @@
 package mx.edu.utez.gestiondetocasendemandas.model;
 
+import java.sql.Timestamp;
+
 public class UsuarioBean {
-    private Long id;
-    private Long idSistema;
-    private String rol;
-    private String contra;
+    private Long idUsuario;
+    private Long idRol;
     private String correo;
-    private String estado;
+    private String contra;
+    private Integer activo; // 1 = Activo, 0 = Inactivo
+    private Timestamp fechaCreacion;
+    private Timestamp ultimoAcceso;
 
-    public String getEstado() {
-        return estado;
+    public UsuarioBean() {
     }
 
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public Long getIdUsuario() {
+        return idUsuario;
     }
 
-    public Long getId() {
-        return id;
+    public void setIdUsuario(Long idUsuario) {
+        this.idUsuario = idUsuario;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public Long getIdRol() {
+        return idRol;
     }
 
-
-    public String getRol() {
-        return rol;
-    }
-
-    public void setRol(String rol) {
-        this.rol = rol;
+    public void setIdRol(Long idRol) {
+        this.idRol = idRol;
     }
 
     public String getCorreo() {
@@ -41,19 +38,56 @@ public class UsuarioBean {
         this.correo = correo;
     }
 
-    public Long getIdSistema() {
-        return idSistema;
-    }
-
-    public void setIdSistema(Long idSistema) {
-        this.idSistema = idSistema;
-    }
-
     public String getContra() {
         return contra;
     }
 
     public void setContra(String contra) {
         this.contra = contra;
+    }
+
+    public Integer getActivo() {
+        return activo;
+    }
+
+    public void setActivo(Integer activo) {
+        this.activo = activo;
+    }
+
+    public Timestamp getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(Timestamp fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public Timestamp getUltimoAcceso() {
+        return ultimoAcceso;
+    }
+
+    public void setUltimoAcceso(Timestamp ultimoAcceso) {
+        this.ultimoAcceso = ultimoAcceso;
+    }
+
+    public Long getId() {
+        return this.idUsuario;
+    }
+
+    public void setId(Long id) {
+        this.idUsuario = id;
+    }
+
+    public String getEstado() {
+        if (this.activo == null) return null;
+        return this.activo == 1 ? "Activo" : "Inactivo";
+    }
+
+    public void setEstado(String estado) {
+        if (estado == null) {
+            this.activo = null;
+        } else {
+            this.activo = ("Activo".equalsIgnoreCase(estado.trim()) || "1".equals(estado.trim())) ? 1 : 0;
+        }
     }
 }

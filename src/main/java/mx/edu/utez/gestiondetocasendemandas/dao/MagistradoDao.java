@@ -11,53 +11,54 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+
 public class MagistradoDao implements CrudBase<MagistradoBean> {
 
-    private static final String sql_listar_o_buscar =
-            "SELECT m.id, " +
-                    "CONCAT(m.nombre_magistrado, ' ', m.apellido) AS nombreCompleto, " +
-                    "m.cedula, " +
-                    "u.correo, " +
-                    "u.estado, " +
-                    "m.idUsuario, " +
-                    "mat.nombre_materia AS nombreMateria " +
-                    "FROM magistrado m " +
-                    "INNER JOIN usuario u ON m.idUsuario = u.idUsuario " +
-                    "INNER JOIN materia mat ON m.idMateria = mat.id " +
-                    "WHERE LOWER(CONCAT(m.nombre_magistrado, ' ', m.apellido)) LIKE ? " +
-                    "OR LOWER(u.correo) LIKE ? " +
-                    "OR LOWER(m.cedula) LIKE ? " +
-                    "OR LOWER(mat.nombre_materia) LIKE ?";
+    private static final String SQL_LISTAR_O_BUSCAR =
+            "SELECT m.ID_MAGISTRADO, " +
+                    "       (m.NOMBRE || ' ' || m.APELLIDO) AS NOMBRE_COMPLETO, " +
+                    "       m.CEDULA, " +
+                    "       u.CORREO, " +
+                    "       u.ACTIVO, " +
+                    "       m.ID_USUARIO, " +
+                    "       'General' AS NOMBRE_MATERIA " +
+                    "FROM MAGISTRADOS m " +
+                    "INNER JOIN USUARIOS u ON m.ID_USUARIO = u.ID_USUARIO " +
+                    "WHERE LOWER(m.NOMBRE || ' ' || m.APELLIDO) LIKE ? " +
+                    "   OR LOWER(u.CORREO) LIKE ? " +
+                    "   OR LOWER(m.CEDULA) LIKE ?";
 
-    private static final String sql_buscar_id =
-            "SELECT m.*, u.correo, u.estado FROM magistrado m " +
-                    "INNER JOIN usuario u ON m.idUsuario = u.idUsuario " +
-                    "WHERE m.id = ?";
+    private static final String SQL_BUSCAR_ID =
+            "SELECT m.ID_MAGISTRADO, m.NOMBRE, m.APELLIDO, m.CEDULA, m.ID_USUARIO, " +
+                    "       u.CORREO, u.ACTIVO " +
+                    "FROM MAGISTRADOS m " +
+                    "INNER JOIN USUARIOS u ON m.ID_USUARIO = u.ID_USUARIO " +
+                    "WHERE m.ID_MAGISTRADO = ?";
 
-    private static final String sql_insert =
-            "INSERT INTO magistrado (nombre_magistrado, apellido, cedula, idMateria, idUsuario) VALUES (?, ?, ?, ?, ?)";
+    private static final String SQL_INSERT =
+            "INSERT INTO MAGISTRADOS (NOMBRE, APELLIDO, CEDULA, ID_USUARIO) VALUES (?, ?, ?, ?)";
 
-    private static final String sql_actualizar =
-            "UPDATE magistrado SET nombre_magistrado=?, apellido=?, cedula=?, idMateria=? WHERE id=?";
+    private static final String SQL_ACTUALIZAR =
+            "UPDATE MAGISTRADOS SET NOMBRE = ?, APELLIDO = ?, CEDULA = ? WHERE ID_MAGISTRADO = ?";
 
-    private static final String sql_contar_magistrados = "SELECT COUNT(*) FROM magistrado";
-    private static final String sql_estaAsignadoASala =
-            "SELECT idSala FROM sala WHERE idMagistrado = ?";
+    private static final String SQL_CONTAR_MAGISTRADOS =
+            "SELECT COUNT(*) FROM MAGISTRADOS";
 
-    private static final String sql_estaAsignadoASalaPorUsuario =
-            "SELECT s.idSala FROM sala s " +
-                    "INNER JOIN magistrado m ON s.idMagistrado = m.id " +
-                    "WHERE m.idUsuario = ?";
+    private static final String SQL_ESTA_ASIGNADO_A_SALA =
+            "SELECT ID_TOCA FROM TOCAS WHERE ID_MAGISTRADO = ?";
 
-    private static final String sql_actualizarEstadoMagistrado =
-            "UPDATE usuario u " +
-                    "INNER JOIN magistrado m ON u.idUsuario = m.idUsuario " +
-                    "SET u.estado = ? " +
-                    "WHERE m.id = ?";
+    private static final String SQL_ESTA_ASIGNADO_A_SALA_POR_USUARIO =
+            "SELECT t.ID_TOCA FROM TOCAS t " +
+                    "INNER JOIN MAGISTRADOS m ON t.ID_MAGISTRADO = m.ID_MAGISTRADO " +
+                    "WHERE m.ID_USUARIO = ?";
+
+    private static final String SQL_ACTUALIZAR_ESTADO_MAGISTRADO =
+            "UPDATE USUARIOS SET ACTIVO = ? " +
+                    "WHERE ID_USUARIO = (SELECT ID_USUARIO FROM MAGISTRADOS WHERE ID_MAGISTRADO = ?)";
 
     public boolean estaAsignadoASala(Long idMagistrado) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_estaAsignadoASala)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_ESTA_ASIGNADO_A_SALA)) {
 
             prs.setLong(1, idMagistrado);
             try (ResultSet rs = prs.executeQuery()) {
@@ -71,7 +72,7 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
 
     public boolean estaAsignadoASalaPorUsuario(Long idUsuario) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_estaAsignadoASalaPorUsuario)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_ESTA_ASIGNADO_A_SALA_POR_USUARIO)) {
 
             prs.setLong(1, idUsuario);
             try (ResultSet rs = prs.executeQuery()) {
@@ -85,9 +86,10 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
 
     public boolean cambiarEstadoMagistrado(Long idMagistrado, String nuevoEstado) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_actualizarEstadoMagistrado)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_ACTUALIZAR_ESTADO_MAGISTRADO)) {
 
-            prs.setString(1, nuevoEstado.trim());
+            int activo = ("activo".equalsIgnoreCase(nuevoEstado.trim()) || "1".equals(nuevoEstado.trim())) ? 1 : 0;
+            prs.setInt(1, activo);
             prs.setLong(2, idMagistrado);
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -101,23 +103,22 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
         String filtro = "%" + (texto != null ? texto.trim().toLowerCase() : "") + "%";
 
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_listar_o_buscar)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_LISTAR_O_BUSCAR)) {
 
             prs.setString(1, filtro);
             prs.setString(2, filtro);
             prs.setString(3, filtro);
-            prs.setString(4, filtro);
 
             try (ResultSet rs = prs.executeQuery()) {
                 while (rs.next()) {
                     ListasMagistradosDto dto = new ListasMagistradosDto();
-                    dto.setIdMag(rs.getLong("id"));
-                    dto.setIdUsuario(rs.getLong("idUsuario"));
-                    dto.setNombreCompleto(rs.getString("nombreCompleto"));
-                    dto.setCorreo(rs.getString("correo"));
-                    dto.setCedula(rs.getString("cedula"));
-                    dto.setNombreMateria(rs.getString("nombreMateria"));
-                    dto.setEstado(rs.getString("estado"));
+                    dto.setIdMag(rs.getLong("ID_MAGISTRADO"));
+                    dto.setIdUsuario(rs.getLong("ID_USUARIO"));
+                    dto.setNombreCompleto(rs.getString("NOMBRE_COMPLETO"));
+                    dto.setCorreo(rs.getString("CORREO"));
+                    dto.setCedula(rs.getString("CEDULA"));
+                    dto.setNombreMateria(rs.getString("NOMBRE_MATERIA"));
+                    dto.setEstado(rs.getInt("ACTIVO") == 1 ? "Activo" : "Inactivo");
                     lista.add(dto);
                 }
             }
@@ -131,21 +132,21 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
     public MagistradoBean buscarPorId(Long id) {
         MagistradoBean magistrado = null;
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_buscar_id)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_BUSCAR_ID)) {
+
             prs.setLong(1, id);
             try (ResultSet rs = prs.executeQuery()) {
                 if (rs.next()) {
                     magistrado = new MagistradoBean();
-                    magistrado.setId(rs.getLong("id"));
-                    magistrado.setNombre(rs.getString("nombre_magistrado"));
-                    magistrado.setApellido(rs.getString("apellido"));
-                    magistrado.setCedula(rs.getString("cedula"));
-                    magistrado.setIdMateria(rs.getLong("idMateria"));
+                    magistrado.setId(rs.getLong("ID_MAGISTRADO"));
+                    magistrado.setNombre(rs.getString("NOMBRE"));
+                    magistrado.setApellido(rs.getString("APELLIDO"));
+                    magistrado.setCedula(rs.getString("CEDULA"));
 
                     UsuarioBean usr = new UsuarioBean();
-                    usr.setId(rs.getLong("idUsuario"));
-                    usr.setCorreo(rs.getString("correo"));
-                    usr.setEstado(rs.getString("estado"));
+                    usr.setIdUsuario(rs.getLong("ID_USUARIO"));
+                    usr.setCorreo(rs.getString("CORREO"));
+                    usr.setActivo(rs.getInt("ACTIVO"));
                     magistrado.setUsuario(usr);
                 }
             }
@@ -158,12 +159,12 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
     @Override
     public boolean guardar(MagistradoBean magistrado) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_insert)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_INSERT)) {
+
             prs.setString(1, magistrado.getNombre());
             prs.setString(2, magistrado.getApellido());
             prs.setString(3, magistrado.getCedula());
-            prs.setLong(4, magistrado.getIdMateria());
-            prs.setLong(5, magistrado.getUsuario().getId());
+            prs.setLong(4, magistrado.getUsuario().getIdUsuario());
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -174,12 +175,12 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
     @Override
     public boolean actualizar(MagistradoBean magistrado) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_actualizar)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_ACTUALIZAR)) {
+
             prs.setString(1, magistrado.getNombre());
             prs.setString(2, magistrado.getApellido());
             prs.setString(3, magistrado.getCedula());
-            prs.setLong(4, magistrado.getIdMateria());
-            prs.setLong(5, magistrado.getId());
+            prs.setLong(4, magistrado.getId());
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -189,9 +190,9 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
 
     public int contarMagistrado() {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_contar_magistrados);
-         ResultSet rs= prs.executeQuery();
-        ){
+             PreparedStatement prs = conexion.prepareStatement(SQL_CONTAR_MAGISTRADOS);
+             ResultSet rs = prs.executeQuery()) {
+
             if (rs.next()) {
                 return rs.getInt(1);
             }

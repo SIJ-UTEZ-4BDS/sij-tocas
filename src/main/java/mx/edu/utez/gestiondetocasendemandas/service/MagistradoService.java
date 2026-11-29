@@ -8,6 +8,7 @@ import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.MagistradoBean;
 import mx.edu.utez.gestiondetocasendemandas.util.PasswordUtil;
 
 import java.util.List;
+
 public class MagistradoService {
     private final MagistradoDao magistradoDao = new MagistradoDao();
     private final UsuarioDao usuarioDao = new UsuarioDao();
@@ -47,15 +48,19 @@ public class MagistradoService {
         }
 
         usr.setContra(PasswordUtil.hashPassword(contraPlana));
-        if (usr.getEstado() == null || usr.getEstado().trim().isEmpty()) {
-            usr.setEstado("Activo");
+        if (usr.getActivo() == null) {
+            usr.setActivo(1);
         }
+        if (usr.getIdRol() == null) {
+            usr.setIdRol(1L);
+        }
+
         long idUsuario = usuarioDao.guardar(usr);
         if (idUsuario <= 0) {
             return false;
         }
 
-        usr.setId(idUsuario);
+        usr.setIdUsuario(idUsuario);
         return magistradoDao.guardar(magistrado);
     }
 
@@ -71,17 +76,16 @@ public class MagistradoService {
         }
 
         UsuarioBean usr = magistrado.getUsuario();
-        if (usr != null && usr.getId() != null) {
-            usuarioDao.actualizarCorreo(usr.getId(), usr.getCorreo());
+        if (usr != null && usr.getIdUsuario() != null) {
+            usuarioDao.actualizarCorreo(usr.getIdUsuario(), usr.getCorreo());
 
-            if (usr.getEstado() != null && !usr.getEstado().trim().isEmpty()) {
-                String estadoActual = (actual.getUsuario() != null) ? actual.getUsuario().getEstado() : "";
+            if (usr.getActivo() != null) {
+                Integer estadoActual = (actual.getUsuario() != null) ? actual.getUsuario().getActivo() : null;
 
-
-                if (!usr.getEstado().equals(estadoActual) && magistradoDao.estaAsignadoASala(magistrado.getId())) {
+                if (!usr.getActivo().equals(estadoActual) && magistradoDao.estaAsignadoASala(magistrado.getId())) {
                     throw new IllegalArgumentException("Este magistrado está asignado a una sala. Primero desasígnalo de la sala para poder cambiar su estado.");
                 }
-                usuarioDao.cambiarEstado(usr.getId(), usr.getEstado());
+                usuarioDao.cambiarEstado(usr.getIdUsuario(), usr.getActivo());
             }
         }
 
@@ -92,7 +96,7 @@ public class MagistradoService {
         if (idUsuario == null || idUsuario <= 0) {
             throw new IllegalArgumentException("ID de usuario inválido.");
         }
-        if (!"Activo".equals(nuevoEstado) && !"Inactivo".equals(nuevoEstado)) {
+        if (!"Activo".equalsIgnoreCase(nuevoEstado) && !"Inactivo".equalsIgnoreCase(nuevoEstado)) {
             throw new IllegalArgumentException("Estado inválido.");
         }
 
@@ -100,7 +104,8 @@ public class MagistradoService {
             throw new IllegalArgumentException("Este magistrado está asignado a una sala. Primero desasígnalo de la sala para poder cambiar su estado.");
         }
 
-        return usuarioDao.cambiarEstado(idUsuario, nuevoEstado);
+        int activo = "Activo".equalsIgnoreCase(nuevoEstado) ? 1 : 0;
+        return usuarioDao.cambiarEstado(idUsuario, activo);
     }
 
     private void validarDatosObligatorios(MagistradoBean m) {
@@ -112,9 +117,6 @@ public class MagistradoService {
         }
         if (m.getCedula() == null || m.getCedula().trim().isEmpty()) {
             throw new IllegalArgumentException("La cédula profesional es obligatoria.");
-        }
-        if (m.getIdMateria() == null || m.getIdMateria() <= 0) {
-            throw new IllegalArgumentException("Debe seleccionar una materia.");
         }
         if (m.getUsuario().getCorreo() == null || m.getUsuario().getCorreo().trim().isEmpty()) {
             throw new IllegalArgumentException("El correo institucional es obligatorio.");

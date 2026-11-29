@@ -12,38 +12,47 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PonenciaDao {
-    private static final String sql_listarPonencias =
-            "SELECT p.*, t.nombre AS folioToca, t.estado AS estadoToca " +
-                    "FROM ponencia p " +
-                    "INNER JOIN toca t ON p.idToca = t.idToca " +
-                    "WHERE t.idMagistrado = ? AND p.idToca = ? " +
-                    "ORDER BY p.fechaMod DESC, p.id DESC";
 
-    private static final String sql_infoPonencia =
-            "SELECT p.*, t.nombre AS folioToca, t.estado AS estadoToca " +
-                    "FROM ponencia p " +
-                    "INNER JOIN toca t ON p.idToca = t.idToca " +
-                    " WHERE t.idMagistrado = ? AND p.id = ?";
+    private static final String SQL_LISTAR_PONENCIAS =
+            "SELECT p.ID_PONENCIA, p.ID_TOCA, p.DESCRIPCION_PONENCIA, " +
+                    "       ('Ponencia #' || p.ID_PONENCIA) AS NOMBRE_PONENCIA, " +
+                    "       SYSDATE AS FECHA_MOD, " +
+                    "       'activa' AS ESTADO, " +
+                    "       ('TOCA-' || t.ID_TOCA) AS FOLIO_TOCA, " +
+                    "       t.ESTADO AS ESTADO_TOCA " +
+                    "FROM PONENCIAS p " +
+                    "INNER JOIN TOCAS t ON p.ID_TOCA = t.ID_TOCA " +
+                    "WHERE t.ID_MAGISTRADO = ? AND p.ID_TOCA = ? " +
+                    "ORDER BY p.ID_PONENCIA DESC";
 
-    private static final String sql_crearPonencia =
-            "INSERT INTO ponencia (idToca, nombrePonencia, texto, fechaMod, estado) " +
-                    "VALUES (?, ?, ?, CURDATE(), 'activa')";
+    private static final String SQL_INFO_PONENCIA =
+            "SELECT p.ID_PONENCIA, p.ID_TOCA, p.DESCRIPCION_PONENCIA, " +
+                    "       ('Ponencia #' || p.ID_PONENCIA) AS NOMBRE_PONENCIA, " +
+                    "       SYSDATE AS FECHA_MOD, " +
+                    "       'activa' AS ESTADO, " +
+                    "       ('TOCA-' || t.ID_TOCA) AS FOLIO_TOCA, " +
+                    "       t.ESTADO AS ESTADO_TOCA " +
+                    "FROM PONENCIAS p " +
+                    "INNER JOIN TOCAS t ON p.ID_TOCA = t.ID_TOCA " +
+                    "WHERE t.ID_MAGISTRADO = ? AND p.ID_PONENCIA = ?";
 
-    private static final String sql_editarPonencia =
-            "UPDATE ponencia p " +
-                    "INNER JOIN toca t ON p.idToca = t.idToca " +
-                    "SET p.nombrePonencia = ?, p.texto = ?, p.fechaMod = CURDATE(), p.estado = ? " +
-                    " WHERE p.id = ? AND t.idMagistrado = ?";
+    private static final String SQL_CREAR_PONENCIA =
+            "INSERT INTO PONENCIAS (ID_TOCA, DESCRIPCION_PONENCIA) VALUES (?, ?)";
 
-    private static final String sql_existePonenciaPorToca =
-            "SELECT COUNT(*) FROM ponencia WHERE idToca = ?";
+    private static final String SQL_EDITAR_PONENCIA =
+            "UPDATE PONENCIAS p " +
+                    "SET p.DESCRIPCION_PONENCIA = ? " +
+                    "WHERE p.ID_PONENCIA = ? " +
+                    "  AND EXISTS (SELECT 1 FROM TOCAS t WHERE t.ID_TOCA = p.ID_TOCA AND t.ID_MAGISTRADO = ?)";
 
+    private static final String SQL_EXISTE_PONENCIA_POR_TOCA =
+            "SELECT COUNT(*) FROM PONENCIAS WHERE ID_TOCA = ?";
 
     public List<ListaPonenciaDto> listarPonencias(Long idMagistrado, Long idToca) {
         List<ListaPonenciaDto> lista = new ArrayList<>();
 
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_listarPonencias)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_LISTAR_PONENCIAS)) {
 
             prs.setLong(1, idMagistrado);
             prs.setLong(2, idToca);
@@ -51,16 +60,16 @@ public class PonenciaDao {
             try (ResultSet rs = prs.executeQuery()) {
                 while (rs.next()) {
                     ListaPonenciaDto dto = new ListaPonenciaDto();
-                    dto.setId(rs.getLong("id"));
-                    dto.setIdToca(rs.getLong("idToca"));
-                    dto.setNombrePonencia(rs.getString("nombrePonencia"));
-                    dto.setTexto(rs.getString("texto"));
-                    if (rs.getDate("fechaMod") != null) {
-                        dto.setFechaMod(rs.getDate("fechaMod").toLocalDate());
+                    dto.setId(rs.getLong("ID_PONENCIA"));
+                    dto.setIdToca(rs.getLong("ID_TOCA"));
+                    dto.setNombrePonencia(rs.getString("NOMBRE_PONENCIA"));
+                    dto.setTexto(rs.getString("DESCRIPCION_PONENCIA"));
+                    if (rs.getDate("FECHA_MOD") != null) {
+                        dto.setFechaMod(rs.getDate("FECHA_MOD").toLocalDate());
                     }
-                    dto.setEstado(rs.getString("estado"));
-                    dto.setFolioToca(rs.getString("folioToca"));
-                    dto.setEstadoToca(rs.getString("estadoToca"));
+                    dto.setEstado(rs.getString("ESTADO"));
+                    dto.setFolioToca(rs.getString("FOLIO_TOCA"));
+                    dto.setEstadoToca(rs.getString("ESTADO_TOCA"));
                     lista.add(dto);
                 }
             }
@@ -74,7 +83,7 @@ public class PonenciaDao {
         ListaPonenciaDto dto = null;
 
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_infoPonencia)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_INFO_PONENCIA)) {
 
             prs.setLong(1, idMagistrado);
             prs.setLong(2, idPonencia);
@@ -82,16 +91,16 @@ public class PonenciaDao {
             try (ResultSet rs = prs.executeQuery()) {
                 if (rs.next()) {
                     dto = new ListaPonenciaDto();
-                    dto.setId(rs.getLong("id"));
-                    dto.setIdToca(rs.getLong("idToca"));
-                    dto.setNombrePonencia(rs.getString("nombrePonencia"));
-                    dto.setTexto(rs.getString("texto"));
-                    if (rs.getDate("fechaMod") != null) {
-                        dto.setFechaMod(rs.getDate("fechaMod").toLocalDate());
+                    dto.setId(rs.getLong("ID_PONENCIA"));
+                    dto.setIdToca(rs.getLong("ID_TOCA"));
+                    dto.setNombrePonencia(rs.getString("NOMBRE_PONENCIA"));
+                    dto.setTexto(rs.getString("DESCRIPCION_PONENCIA"));
+                    if (rs.getDate("FECHA_MOD") != null) {
+                        dto.setFechaMod(rs.getDate("FECHA_MOD").toLocalDate());
                     }
-                    dto.setEstado(rs.getString("estado"));
-                    dto.setFolioToca(rs.getString("folioToca"));
-                    dto.setEstadoToca(rs.getString("estadoToca"));
+                    dto.setEstado(rs.getString("ESTADO"));
+                    dto.setFolioToca(rs.getString("FOLIO_TOCA"));
+                    dto.setEstadoToca(rs.getString("ESTADO_TOCA"));
                 }
             }
         } catch (SQLException e) {
@@ -102,11 +111,14 @@ public class PonenciaDao {
 
     public boolean crearPonencia(PonenciaBean ponencia) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_crearPonencia)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_CREAR_PONENCIA)) {
 
             prs.setLong(1, ponencia.getIdToca());
-            prs.setString(2, ponencia.getNombrePonencia());
-            prs.setString(3, ponencia.getTexto());
+            String contenido = ponencia.getTexto();
+            if (ponencia.getNombrePonencia() != null && !ponencia.getNombrePonencia().trim().isEmpty()) {
+                contenido = ponencia.getNombrePonencia().trim() + "\n\n" + (contenido != null ? contenido : "");
+            }
+            prs.setString(2, contenido);
             return prs.executeUpdate() > 0;
 
         } catch (SQLException e) {
@@ -117,13 +129,15 @@ public class PonenciaDao {
 
     public boolean editarPonencia(PonenciaBean ponencia, Long idMagistrado) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_editarPonencia)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_EDITAR_PONENCIA)) {
 
-            prs.setString(1, ponencia.getNombrePonencia());
-            prs.setString(2, ponencia.getTexto());
-            prs.setString(3, ponencia.getEstado().toLowerCase());
-            prs.setLong(4, ponencia.getId());
-            prs.setLong(5, idMagistrado);
+            String contenido = ponencia.getTexto();
+            if (ponencia.getNombrePonencia() != null && !ponencia.getNombrePonencia().trim().isEmpty()) {
+                contenido = ponencia.getNombrePonencia().trim() + "\n\n" + (contenido != null ? contenido : "");
+            }
+            prs.setString(1, contenido);
+            prs.setLong(2, ponencia.getId());
+            prs.setLong(3, idMagistrado);
             return prs.executeUpdate() > 0;
 
         } catch (SQLException e) {
@@ -134,7 +148,7 @@ public class PonenciaDao {
 
     public boolean existePonenciaParaToca(Long idToca) {
         try (Connection conexion = Conexion.getConexion();
-             PreparedStatement prs = conexion.prepareStatement(sql_existePonenciaPorToca)) {
+             PreparedStatement prs = conexion.prepareStatement(SQL_EXISTE_PONENCIA_POR_TOCA)) {
 
             prs.setLong(1, idToca);
             try (ResultSet rs = prs.executeQuery()) {

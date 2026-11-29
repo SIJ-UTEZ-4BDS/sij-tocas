@@ -10,29 +10,30 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class AdminDao {
-    private static final String sql_buscar_por_usuario =
-            "SELECT a.idAdmin, a.nombre, a.apellido, " +
-                    "u.idUsuario, u.correo, u.estado " +
-                    "FROM admin a " +
-                    "INNER JOIN usuario u ON a.idUsuario = u.idUsuario " +
-                    "WHERE a.idUsuario = ?";
+
+    private static final String SQL_BUSCAR_POR_USUARIO =
+            "SELECT a.ID_ADMIN, a.CARGO, " +
+                    "       u.ID_USUARIO, u.CORREO, u.ACTIVO " +
+                    "FROM ADMINISTRADORES a " +
+                    "INNER JOIN USUARIOS u ON a.ID_USUARIO = u.ID_USUARIO " +
+                    "WHERE a.ID_USUARIO = ?";
 
     public AdminBean buscarPorIdUsuario(Long idUsuario) {
         try (Connection con = Conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql_buscar_por_usuario)) {
+             PreparedStatement ps = con.prepareStatement(SQL_BUSCAR_POR_USUARIO)) {
 
             ps.setLong(1, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     AdminBean admin = new AdminBean();
-                    admin.setIdAdmin(rs.getLong("idAdmin"));
-                    admin.setNombre(rs.getString("nombre"));
-                    admin.setApellido(rs.getString("apellido"));
+                    admin.setIdAdmin(rs.getLong("ID_ADMIN"));
+                    admin.setNombre(rs.getString("CARGO"));
+                    admin.setApellido("");
 
                     UsuarioBean usuario = new UsuarioBean();
-                    usuario.setId(rs.getLong("idUsuario"));
-                    usuario.setCorreo(rs.getString("correo"));
-                    usuario.setEstado(rs.getString("estado"));
+                    usuario.setIdUsuario(rs.getLong("ID_USUARIO"));
+                    usuario.setCorreo(rs.getString("CORREO"));
+                    usuario.setActivo(rs.getInt("ACTIVO"));
                     admin.setUsuario(usuario);
 
                     return admin;

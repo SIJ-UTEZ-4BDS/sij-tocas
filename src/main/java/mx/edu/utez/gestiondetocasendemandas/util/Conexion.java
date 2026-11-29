@@ -22,7 +22,7 @@ public class Conexion {
             }
 
             // 2. Cargar el Driver de MySQL
-            Class.forName("com.mysql.cj.jdbc.Driver");
+            Class.forName("oracle.jdbc.OracleDriver");
 
             // 3. Abrir la conexión con Railway
             conexion = DriverManager.getConnection(
