@@ -174,13 +174,13 @@ public class MagistradoDao implements CrudBase<MagistradoBean> {
     }
 
     @Override
-    public boolean actualizar(MagistradoBean magistrado) {
+    public boolean actualizar(MagistradoBean mag) {
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_actualizar)) {
 
-            prs.setString(1, magistrado.getCedula());
-            prs.setLong(2, magistrado.getIdMateria());
-            prs.setLong(3, magistrado.getId());
+            prs.setString(1, mag.getCedula());
+            prs.setLong(2, mag.getIdMateria());
+            prs.setLong(3, mag.getId());
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

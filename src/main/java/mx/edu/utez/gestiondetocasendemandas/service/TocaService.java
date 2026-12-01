@@ -10,8 +10,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
-import java.util.List;
-public class TocaService {
+import java.util.List;public class TocaService {
 
     private final TocaDao tocaDao = new TocaDao();
 
@@ -23,7 +22,6 @@ public class TocaService {
         if (idMagistrado == null || idMagistrado <= 0) {
             return List.of();
         }
-
 
         tocaDao.liberarAudienciasVencidas(idMagistrado);
 
@@ -38,11 +36,18 @@ public class TocaService {
         return tocaDao.buscarYFiltrar(idMagistrado, texto, estado, mes, anio);
     }
 
-    public List<ListarTocasPorHorarioDto> obtenerAudienciasHoy(Long idMagistrado) {
+    public int contarPendientesPorMagistrado(Long idMagistrado, String estado) {
+        if (idMagistrado == null || idMagistrado <= 0 || estado == null || estado.isBlank()) {
+            return 0;
+        }
+        return tocaDao.contarPorEstadoYMagistrado(idMagistrado, estado);
+    }
+
+    public List<ListarTocasPorHorarioDto> obtenerProximasAudiencias(Long idMagistrado) {
         if (idMagistrado == null || idMagistrado <= 0) {
             return List.of();
         }
-        return tocaDao.listarAudienciasHoy(idMagistrado);
+        return tocaDao.listarAudienciasHoyManana(idMagistrado);
     }
 
     public int contarProximasAudiencias(Long idMagistrado) {
@@ -66,6 +71,7 @@ public class TocaService {
         }
         return tocaDao.obtenerDetalleToca(idToca);
     }
+
     public String programarAudiencia(TocaBean toca) {
         if (toca == null || toca.getIdToca() == null || toca.getIdToca() <= 0) {
             return "El toca seleccionado no es válido.";
@@ -115,12 +121,6 @@ public class TocaService {
             return "La fecha de audiencia no puede ser anterior a la fecha de recepción del toca (" + actual.getFechaRecibido() + ").";
         }
 
-        if (actual.getFechaAudiencia() != null
-                && !actual.getFechaAudiencia().isBefore(LocalDate.now())
-                && toca.getFechaAudiencia().isBefore(actual.getFechaAudiencia())) {
-            return "Al reprogramar, la nueva fecha no puede ser anterior a la audiencia ya asignada (" + actual.getFechaAudiencia() + ").";
-        }
-
         toca.setModalidad(mod);
         boolean guardado = tocaDao.asignarHorario(toca);
         if (!guardado) {
@@ -163,5 +163,12 @@ public class TocaService {
         }
 
         return null;
+    }
+
+    public List<ListarTocasPorHorarioDto> obtenerAudienciasSemana(Long idMagistrado, LocalDate inicio, LocalDate fin) {
+        if (idMagistrado == null || idMagistrado <= 0 || inicio == null || fin == null) {
+            return List.of();
+        }
+        return tocaDao.listarAudienciasPorSemana(idMagistrado, inicio, fin);
     }
 }

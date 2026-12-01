@@ -39,7 +39,7 @@ public class MagistradoService {
 
         String contraPlana;
         if (usr.getContra() == null || usr.getContra().trim().isEmpty()) {
-            // Separa primer nombre y resto de apellidos desde nombreCompleto para tu PasswordUtil
+
             String[] partes = usr.getNombreCompleto().trim().split("\\s+", 2);
             String nombre = partes[0];
             String apellido = partes.length > 1 ? partes[1] : "";
@@ -54,7 +54,7 @@ public class MagistradoService {
         }
 
         usr.setContra(PasswordUtil.hashPassword(contraPlana));
-        usr.setActivo(1); // Por defecto activo al crear
+        usr.setActivo(1);
 
         long idUsuario = usuarioDao.guardar(usr);
         if (idUsuario <= 0) {
@@ -78,7 +78,7 @@ public class MagistradoService {
 
         UsuarioBean usr = magistrado.getUsuario();
         if (usr != null && usr.getIdUsuario() != null) {
-            // Actualiza nombre completo y correo en USUARIOS
+
             usuarioDao.actualizarDatosUsuario(usr.getIdUsuario(), usr.getNombreCompleto(), usr.getCorreo());
 
             int estadoActual = (actual.getUsuario() != null) ? actual.getUsuario().getActivo() : 1;

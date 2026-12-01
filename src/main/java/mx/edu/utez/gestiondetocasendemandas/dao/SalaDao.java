@@ -1,6 +1,9 @@
 package mx.edu.utez.gestiondetocasendemandas.dao;
 
+import mx.edu.utez.gestiondetocasendemandas.model.DistritoBean;
+import mx.edu.utez.gestiondetocasendemandas.model.MateriaBean;
 import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaSalasDto;
+import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.MagistradoBean;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
 import mx.edu.utez.gestiondetocasendemandas.util.Conexion;
 
@@ -57,6 +60,50 @@ public class SalaDao implements CrudBase<SalaBean> {
     private static final String sql_desasignar =
             "UPDATE SALAS SET ID_MAGISTRADO = NULL WHERE ID_SALA = ?";
 
+    public List<DistritoBean> listarDistritos() {
+        List<DistritoBean> distritos = new ArrayList<>();
+        String sql = "SELECT ID_DISTRITO, NOMBRE, CODIGO, CABECERA, ACTIVO " +
+                "FROM DISTRITOS WHERE ACTIVO = 1 ORDER BY ID_DISTRITO";
+
+        try (Connection con = Conexion.getConexion();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                DistritoBean d = new DistritoBean();
+                d.setId(rs.getLong("ID_DISTRITO"));
+                d.setNombreDistrito(rs.getString("NOMBRE"));
+                d.setMunicipioCabecera(rs.getString("CABECERA"));
+                d.setActivo(rs.getInt("ACTIVO"));
+                distritos.add(d);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return distritos;
+    }
+
+    public List<MateriaBean> listarMaterias() {
+        List<MateriaBean> materias = new ArrayList<>();
+        String sql = "SELECT ID_MATERIA, NOMBRE, ACTIVO FROM MATERIAS WHERE NVL(ACTIVO, 1) = 1 ORDER BY ID_MATERIA";
+
+        try (Connection con = Conexion.getConexion();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                MateriaBean m = new MateriaBean();
+                m.setId(rs.getLong("ID_MATERIA"));
+                m.setMateriaNombre(rs.getString("NOMBRE"));
+                m.setActivo(rs.getInt("ACTIVO"));
+                materias.add(m);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return materias;
+    }
+
     public boolean desasignar(Long idSala) {
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_desasignar)) {
@@ -87,7 +134,7 @@ public class SalaDao implements CrudBase<SalaBean> {
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_actualizarEstadoSala)) {
 
-            prs.setString(1, nuevoEstado.trim());
+            prs.setString(1, nuevoEstado != null ? nuevoEstado.trim() : "sinAsignar");
             prs.setLong(2, idSala);
             return prs.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -188,7 +235,7 @@ public class SalaDao implements CrudBase<SalaBean> {
             prs.setString(1, sala.getNombreSala());
             prs.setLong(2, sala.getIdDistrito());
             prs.setLong(3, sala.getIdMateria());
-            prs.setString(4, sala.getEstado().trim());
+            prs.setString(4, sala.getEstado() != null ? sala.getEstado().trim() : "sinAsignar");
             prs.setLong(5, sala.getIdSala());
 
             return prs.executeUpdate() > 0;

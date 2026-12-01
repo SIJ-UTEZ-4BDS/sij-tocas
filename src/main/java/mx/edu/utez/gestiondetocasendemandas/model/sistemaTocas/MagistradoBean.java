@@ -31,7 +31,7 @@ public class MagistradoBean {
     public void setId(Long id) {
         this.id = id;
     }
-    
+
     public String getCedula() {
         return cedula;
     }

@@ -2,6 +2,8 @@ package mx.edu.utez.gestiondetocasendemandas.service;
 
 import mx.edu.utez.gestiondetocasendemandas.dao.MagistradoDao;
 import mx.edu.utez.gestiondetocasendemandas.dao.SalaDao;
+import mx.edu.utez.gestiondetocasendemandas.model.DistritoBean;
+import mx.edu.utez.gestiondetocasendemandas.model.MateriaBean;
 import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaSalasDto;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.MagistradoBean;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
@@ -16,6 +18,14 @@ public class SalaService {
     private static final List<String> ESTADOS_VALIDOS = Arrays.asList(
             "sinAsignar", "asignada", "inactiva"
     );
+
+    public List<DistritoBean> listarDistritos() {
+        return dao.listarDistritos();
+    }
+
+    public List<MateriaBean> listarMaterias() {
+        return dao.listarMaterias();
+    }
 
     public boolean guardar(SalaBean sala) {
         if (sala == null) {

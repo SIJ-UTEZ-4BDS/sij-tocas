@@ -38,21 +38,20 @@ public class PonenciaService {
         if (ponencia == null || ponencia.getIdToca() == null || ponencia.getIdToca() <= 0) {
             return "Debes seleccionar un toca válido.";
         }
-        if (ponencia.getNombrePonencia() == null || ponencia.getNombrePonencia().trim().isEmpty()) {
-            return "El título o nombre de la ponencia es obligatorio.";
-        }
 
         DetalleTocaDto toca = tocaDao.obtenerDetalleToca(ponencia.getIdToca());
         if (toca == null) {
             return "El toca seleccionado no existe.";
         }
 
-        if (ponenciaDao.existePonenciaParaToca(ponencia.getIdToca())) {
-            return "Este toca ya tiene una ponencia registrada.";
+        String nombreLimpio = (ponencia.getNombrePonencia() != null) ? ponencia.getNombrePonencia().trim() : "";
+        if (nombreLimpio.isEmpty()) {
+            int siguienteNumero = ponenciaDao.contarPonenciasPorToca(ponencia.getIdToca()) + 1;
+            nombreLimpio = "Ponencia " + siguienteNumero;
         }
 
-        ponencia.setNombrePonencia(ponencia.getNombrePonencia().trim());
-        ponencia.setTexto(ponencia.getTexto() != null ? ponencia.getTexto().trim() : null);
+        ponencia.setNombrePonencia(nombreLimpio);
+        ponencia.setTexto(ponencia.getTexto() != null ? ponencia.getTexto().trim() : "");
 
         boolean creada = ponenciaDao.crearPonencia(ponencia);
         if (!creada) {
@@ -81,7 +80,6 @@ public class PonenciaService {
             return "El estado '" + ponencia.getEstado() + "' no está permitido.";
         }
 
-        // Exige texto completo únicamente cuando la van a finalizar
         if ("finalizada".equals(estadoNorm) && (ponencia.getTexto() == null || ponencia.getTexto().trim().isEmpty())) {
             return "No puedes finalizar una ponencia con el contenido vacío.";
         }

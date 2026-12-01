@@ -24,7 +24,7 @@
         <div class="w-75 mx-auto">
             <h1>Inicio de sesión</h1>
             <p style="color: #161A1D">Ingrese sus credenciales para entrar al sistema</p>
-            <form>
+            <form action="/usuario">
                 <div class="mb-3">
                     <label class="form-label fw-bold">Correo Institucional:</label>
                     <input class="form-control" type="email" name="Correo" placeholder="Ingresa tu correo" required>

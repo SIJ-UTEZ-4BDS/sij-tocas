@@ -40,6 +40,26 @@ public class PonenciaDao {
 
     private static final String sql_existePonenciaPorToca =
             "SELECT COUNT(*) FROM PONENCIAS WHERE ID_TOCA = ?";
+    private static final String sql_contarPonenciasPorToca =
+            "SELECT COUNT(*) FROM PONENCIAS WHERE ID_TOCA = ?";
+
+
+
+    public int contarPonenciasPorToca(Long idToca) {
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_contarPonenciasPorToca)) {
+
+            prs.setLong(1, idToca);
+            try (ResultSet rs = prs.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
 
     public List<ListaPonenciaDto> listarPonencias(Long idMagistrado, Long idToca) {
         List<ListaPonenciaDto> lista = new ArrayList<>();
@@ -106,9 +126,10 @@ public class PonenciaDao {
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_crearPonencia)) {
 
+            String textoSeguro = ponencia.getTexto() != null ? ponencia.getTexto() : "";
             prs.setLong(1, ponencia.getIdToca());
             prs.setString(2, ponencia.getNombrePonencia());
-            prs.setCharacterStream(3, new StringReader(ponencia.getTexto()));
+            prs.setCharacterStream(3, new StringReader(textoSeguro));
             return prs.executeUpdate() > 0;
 
         } catch (SQLException e) {

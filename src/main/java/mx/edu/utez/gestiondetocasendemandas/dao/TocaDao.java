@@ -11,6 +11,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.List;
 
 public class TocaDao {
@@ -48,7 +49,11 @@ public class TocaDao {
                     "WHERE t.ID_MAGISTRADO = ? " +
                     "ORDER BY t.FECHA_RECIBIDA DESC";
 
-    private static final String sql_listar_AudienciaHoy =
+    private static final String sql_contar_estado_magistrado =
+            "SELECT COUNT(*) FROM TOCAS WHERE ID_MAGISTRADO = ? AND ESTADO = ?";
+
+
+    private static final String sql_listar_AudienciasHoyManana =
             "SELECT t.ID_TOCA, t.FOLIO_TOCA, t.FECHA_AUDIENCIA, t.HORARIO, " +
                     "       t.MODALIDAD, s.NOMBRE_SALA " +
                     "FROM TOCAS t " +
@@ -56,8 +61,8 @@ public class TocaDao {
                     "LEFT JOIN SALAS s ON s.ID_MAGISTRADO = mag.ID_MAGISTRADO " +
                     "WHERE t.ID_MAGISTRADO = ? " +
                     "  AND t.ESTADO = 'programada' " +
-                    "  AND TRUNC(t.FECHA_AUDIENCIA) = TRUNC(SYSDATE) " +
-                    "ORDER BY t.HORARIO ASC";
+                    "  AND TRUNC(t.FECHA_AUDIENCIA) IN (TRUNC(SYSDATE), TRUNC(SYSDATE) + 1) " +
+                    "ORDER BY t.FECHA_AUDIENCIA ASC, t.HORARIO ASC";
 
     private static final String sql_listarTocas_filtrar =
             "SELECT t.ID_TOCA, t.FOLIO_TOCA, t.FECHA_RECIBIDA, t.FECHA_AUDIENCIA, " +
@@ -80,17 +85,17 @@ public class TocaDao {
                     "       e.NUMERO_EXPEDIENTE, e.FECHA_RADICACION, " +
                     "       o.DESCRIPCION_HECHOS AS sintesis, " +
                     "       m.NOMBRE AS materia, j.NOMBRE AS organoDeOrigen, " +
-                    "       s.NOMBRE_SALA, d.NOMBRE AS distrito, " +
+                    "       s.NOMBRE_SALA, COALESCE(d.NOMBRE, d.CABECERA) AS distrito, " +
                     "       u.NOMBRE_COMPLETO " +
                     "FROM TOCAS t " +
                     "INNER JOIN OFICIALIA_EXPEDIENTES e ON t.ID_EXPEDIENTE = e.ID_EXPEDIENTE " +
                     "LEFT JOIN OFICIALIA_REGISTROS o ON e.ID_REGISTRO = o.ID_REGISTRO " +
                     "LEFT JOIN JUZGADOS j ON o.ID_JUZGADO = j.ID_JUZGADO " +
-                    "LEFT JOIN MATERIAS m ON o.ID_MATERIA = m.ID_MATERIA " +
                     "LEFT JOIN MAGISTRADOS mag ON t.ID_MAGISTRADO = mag.ID_MAGISTRADO " +
                     "LEFT JOIN USUARIOS u ON mag.ID_USUARIO = u.ID_USUARIO " +
                     "LEFT JOIN SALAS s ON s.ID_MAGISTRADO = mag.ID_MAGISTRADO " +
                     "LEFT JOIN DISTRITOS d ON s.ID_DISTRITO = d.ID_DISTRITO " +
+                    "LEFT JOIN MATERIAS m ON COALESCE(o.ID_MATERIA, s.ID_MATERIA, mag.ID_MATERIA) = m.ID_MATERIA " +
                     "WHERE t.ID_TOCA = ?";
 
     private static final String sql_cambiarEstado_Toca =
@@ -107,6 +112,49 @@ public class TocaDao {
                     "WHERE ID_MAGISTRADO = ? " +
                     "  AND ESTADO = 'programada' " +
                     "  AND TRUNC(FECHA_AUDIENCIA) < TRUNC(SYSDATE)";
+    private static final String sql_listar_AudienciasSemana =
+            "SELECT t.ID_TOCA, t.FOLIO_TOCA, t.FECHA_AUDIENCIA, t.HORARIO, " +
+                    "       t.MODALIDAD, s.NOMBRE_SALA, d.CABECERA AS ubicacion " +
+                    "FROM TOCAS t " +
+                    "INNER JOIN MAGISTRADOS mag ON t.ID_MAGISTRADO = mag.ID_MAGISTRADO " +
+                    "LEFT JOIN SALAS s ON s.ID_MAGISTRADO = mag.ID_MAGISTRADO " +
+                    "LEFT JOIN DISTRITOS d ON s.ID_DISTRITO = d.ID_DISTRITO " +
+                    "WHERE t.ID_MAGISTRADO = ? " +
+                    "  AND t.ESTADO = 'programada' " +
+                    "  AND TRUNC(t.FECHA_AUDIENCIA) BETWEEN ? AND ? " +
+                    "ORDER BY t.FECHA_AUDIENCIA ASC, t.HORARIO ASC";
+    public List<ListarTocasPorHorarioDto> listarAudienciasPorSemana(Long idMagistrado, LocalDate inicio, LocalDate fin) {
+        List<ListarTocasPorHorarioDto> lista = new ArrayList<>();
+
+        try (Connection conn = Conexion.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql_listar_AudienciasSemana)) {
+
+            ps.setLong(1, idMagistrado);
+            ps.setDate(2, java.sql.Date.valueOf(inicio));
+            ps.setDate(3, java.sql.Date.valueOf(fin));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ListarTocasPorHorarioDto dto = new ListarTocasPorHorarioDto();
+                    dto.setIdToca(rs.getLong("ID_TOCA"));
+                    dto.setFolioToca(rs.getString("FOLIO_TOCA"));
+                    if (rs.getDate("FECHA_AUDIENCIA") != null) {
+                        dto.setFechaAudiencia(rs.getDate("FECHA_AUDIENCIA").toLocalDate());
+                    }
+                    String horarioStr = rs.getString("HORARIO");
+                    if (horarioStr != null && !horarioStr.isBlank()) {
+                        dto.setHorario(java.time.LocalTime.parse(horarioStr.trim()));
+                    }
+                    dto.setModalidad(rs.getString("MODALIDAD"));
+                    dto.setNombreSala(rs.getString("NOMBRE_SALA"));
+                    lista.add(dto);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
+    }
 
     public int liberarAudienciasVencidas(Long idMagistrado) {
         try (Connection conn = Conexion.getConexion();
@@ -118,6 +166,55 @@ public class TocaDao {
             e.printStackTrace();
             return 0;
         }
+    }
+    public int contarPorEstadoYMagistrado(Long idMagistrado, String estado) {
+        int total = 0;
+        try (Connection conn = Conexion.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql_contar_estado_magistrado)) {
+
+            ps.setLong(1, idMagistrado);
+            ps.setString(2, estado.trim());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    total = rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return total;
+    }
+
+    public List<ListarTocasPorHorarioDto> listarAudienciasHoyManana(Long idMagistrado) {
+        List<ListarTocasPorHorarioDto> lista = new ArrayList<>();
+
+        try (Connection conn = Conexion.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql_listar_AudienciasHoyManana)) {
+
+            ps.setLong(1, idMagistrado);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ListarTocasPorHorarioDto dto = new ListarTocasPorHorarioDto();
+                    dto.setIdToca(rs.getLong("ID_TOCA"));
+                    dto.setFolioToca(rs.getString("FOLIO_TOCA"));
+                    if (rs.getDate("FECHA_AUDIENCIA") != null) {
+                        dto.setFechaAudiencia(rs.getDate("FECHA_AUDIENCIA").toLocalDate());
+                    }
+                    String horarioStr = rs.getString("HORARIO");
+                    if (horarioStr != null && !horarioStr.isBlank()) {
+                        dto.setHorario(java.time.LocalTime.parse(horarioStr.trim()));
+                    }
+                    dto.setModalidad(rs.getString("MODALIDAD"));
+                    dto.setNombreSala(rs.getString("NOMBRE_SALA"));
+                    lista.add(dto);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
     }
 
     public boolean actualizarEstado(TocaBean toca) {
@@ -239,36 +336,6 @@ public class TocaDao {
         return total;
     }
 
-    public List<ListarTocasPorHorarioDto> listarAudienciasHoy(Long idMagistrado) {
-        List<ListarTocasPorHorarioDto> lista = new ArrayList<>();
-
-        try (Connection conn = Conexion.getConexion();
-             PreparedStatement ps = conn.prepareStatement(sql_listar_AudienciaHoy)) {
-
-            ps.setLong(1, idMagistrado);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    ListarTocasPorHorarioDto dto = new ListarTocasPorHorarioDto();
-                    dto.setIdToca(rs.getLong("ID_TOCA"));
-                    dto.setFolioToca(rs.getString("FOLIO_TOCA"));
-                    if (rs.getDate("FECHA_AUDIENCIA") != null) {
-                        dto.setFechaAudiencia(rs.getDate("FECHA_AUDIENCIA").toLocalDate());
-                    }
-                    String horarioStr = rs.getString("HORARIO");
-                    if (horarioStr != null && !horarioStr.isBlank()) {
-                        dto.setHorario(java.time.LocalTime.parse(horarioStr.trim()));
-                    }
-                    dto.setModalidad(rs.getString("MODALIDAD"));
-                    dto.setNombreSala(rs.getString("NOMBRE_SALA"));
-                    lista.add(dto);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return lista;
-    }
 
     public int contarRecibidasPorMes(Long idMagistrado) {
         int total = 0;
