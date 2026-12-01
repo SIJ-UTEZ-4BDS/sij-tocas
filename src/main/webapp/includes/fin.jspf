@@ -1,0 +1,13 @@
+</main>
+</div>
+<script>
+function abrir(id){document.getElementById(id).classList.add('open')}
+function cerrar(id){document.getElementById(id).classList.remove('open')}
+function cambiar(a,b){cerrar(a);abrir(b)}
+document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('open')})});
+document.querySelectorAll('#m-programar .day').forEach(function(b){b.onclick=function(){
+  document.querySelectorAll('#m-programar .day').forEach(function(x){x.classList.remove('sel')});
+  b.classList.add('sel');document.getElementById('fecha').value=b.dataset.d+' / 11 / 2026'}});
+</script>
+</body>
+</html>
