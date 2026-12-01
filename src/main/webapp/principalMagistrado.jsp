@@ -554,7 +554,6 @@
 <body>
 
 <!-- ================= SIDEBAR ================= -->
-
 <aside class="sidebar">
     <div>
         <!-- Encabezado / Logo institucional (puedes reemplazar el bloque por tu <img> oficial) -->
