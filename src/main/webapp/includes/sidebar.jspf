@@ -1,0 +1,37 @@
+<%-- Requiere request attributes: rol ("admin" | "mag") y activo --%>
+<%@ page pageEncoding="UTF-8" %>
+<aside class="sidebar">
+  <div>
+    <div class="logo"><b>MORELOS</b><small>Gobierno del Estado </small></div>
+    <div class="nav-label">${rol == 'admin' ? 'Administrador' : 'Magistratura'}</div>
+    <ul class="nav">
+      <li class="${activo == 'inicio' ? 'active' : ''}"><a href="${rol == 'admin' ? 'principalAdmin.jsp' : 'mag-inicio.jsp'}">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>Inicio</a></li>
+<% if ("admin".equals(request.getAttribute("rol"))) { %>
+      <li class="${activo == 'magistrados' ? 'active' : ''}"><a href="admin-magistrados.jsp">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.7"/></svg>Magistrados</a></li>
+      <li class="${activo == 'salas' ? 'active' : ''}"><a href="admin-salas.jsp">
+        <svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/></svg>Salas</a></li>
+      <li class="${activo == 'asignaciones' ? 'active' : ''}"><a href="admin-asignaciones.jsp">
+        <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Asignaciones</a></li>
+<% } else { %>
+      <li class="${activo == 'tocas' ? 'active' : ''}"><a href="mag-tocas.jsp">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>Tocas recibidos</a></li>
+      <li class="${activo == 'agenda' ? 'active' : ''}"><a href="mag-agenda.jsp">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda de audiencias</a></li>
+<% } %>
+    </ul>
+  </div>
+  <div class="side-foot">
+    <div>Sesión institucional segura</div>
+<% if ("admin".equals(request.getAttribute("rol"))) { %>
+    <div class="user"><b>María López</b><small>Administradora</small></div>
+    <a class="btn-side" href="mag-inicio.jsp">Ver rol Magistrado</a>
+<% } else { %>
+    <div class="user"><b>Elena Hernández</b><small>Magistrada · Primera Sala</small></div>
+    <a class="btn-side" href="admin-inicio.jsp">Ver rol Administración</a>
+<% } %>
+    <span>Prototipo · Datos de ejemplo</span>
+    <a class="btn-side" href="principalAdmin.jsp">Cerrar sesión</a>
+  </div>
+</aside>

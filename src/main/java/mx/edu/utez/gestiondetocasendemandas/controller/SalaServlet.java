@@ -1,50 +1,32 @@
 package mx.edu.utez.gestiondetocasendemandas.controller;
 
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.SalaBean;
-import mx.edu.utez.gestiondetocasendemandas.service.SalaService;
 
 import java.io.IOException;
 
-@WebServlet(urlPatterns = {"", "/salas"})
+@WebServlet("/SalaServlet")
 public class SalaServlet extends HttpServlet {
-    SalaService service=new SalaService();
+
+    private static final String LISTA  = "/admin-salas.jsp";
+    private static final String EDITAR = "/admin-salas-editar.jsp";
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
-        String action = req.getParameter("action");
-        if (action == null) {
-            action = "inicio";
-        }
-        switch (action) {
-            case "inicio":
-                inicio(req, res);
-                break;
-            case "listar":
-                break;
-            case "nuevo":
-                break;
-            case "editar":
-                Long idEditar = Long.parseLong(req.getParameter("id"));
-                SalaBean salaEditar = service.buscarPorId(idEditar);
-                break;
-            case "asignar":
-                break;
-            default:
-                inicio(req, res);
-                break;
-        }
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String vista = "editar".equals(request.getParameter("accion")) ? EDITAR : LISTA;
+        request.getRequestDispatcher(vista).forward(request, response);
     }
 
-    public void inicio(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
-        int totalAsignadas=service.contarSalasPorEstado("Activo");
-        int totalInactivas=service.contarSalasPorEstado("Inactivo");
-        req.setAttribute("activas",totalAsignadas);
-        req.setAttribute("inactivas",totalInactivas);
-        req.getRequestDispatcher("principalAdmin.jsp").forward(req, res);
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        // TODO: lógica de negocio (registrar / actualizar) pendiente.
+        response.sendRedirect(request.getContextPath() + LISTA);
     }
 }
