@@ -1,7 +1,8 @@
 <%-- Requiere request attributes: rol ("admin" | "mag") y activo --%>
+<%@ page pageEncoding="UTF-8" %>
 <aside class="sidebar">
   <div>
-    <div class="logo"><b>MORELOS</b><small>Gobierno del Estado 2024–2030</small></div>
+    <div class="logo"><b>MORELOS</b><small>Gobierno del Estado </small></div>
     <div class="nav-label">${rol == 'admin' ? 'Administrador' : 'Magistratura'}</div>
     <ul class="nav">
       <li class="${activo == 'inicio' ? 'active' : ''}"><a href="${rol == 'admin' ? 'principalAdmin.jsp' : 'mag-inicio.jsp'}">
@@ -22,7 +23,7 @@
     </ul>
   </div>
   <div class="side-foot">
-    <div>● Sesión institucional segura</div>
+    <div>Sesión institucional segura</div>
 <% if ("admin".equals(request.getAttribute("rol"))) { %>
     <div class="user"><b>María López</b><small>Administradora</small></div>
     <a class="btn-side" href="mag-inicio.jsp">Ver rol Magistrado</a>
@@ -31,6 +32,6 @@
     <a class="btn-side" href="admin-inicio.jsp">Ver rol Administración</a>
 <% } %>
     <span>Prototipo · Datos de ejemplo</span>
-    <a class="btn-side" href="login.jsp">Cerrar sesión</a>
+    <a class="btn-side" href="principalAdmin.jsp">Cerrar sesión</a>
   </div>
 </aside>
