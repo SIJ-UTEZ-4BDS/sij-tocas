@@ -50,8 +50,14 @@ public class PonenciaService {
             nombreLimpio = "Ponencia " + siguienteNumero;
         }
 
+        String textoLimpio = (ponencia.getTexto() != null) ? ponencia.getTexto().trim() : "";
+        if (textoLimpio.isEmpty()) {
+            return "Debes escribir el contenido de la ponencia para guardarla como finalizada.";
+        }
+
         ponencia.setNombrePonencia(nombreLimpio);
-        ponencia.setTexto(ponencia.getTexto() != null ? ponencia.getTexto().trim() : "");
+        ponencia.setTexto(textoLimpio);
+        ponencia.setEstado("finalizada");
 
         boolean creada = ponenciaDao.crearPonencia(ponencia);
         if (!creada) {

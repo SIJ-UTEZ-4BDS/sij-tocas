@@ -37,6 +37,7 @@ public class MagistradoServlet extends HttpServlet {
             throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         res.setCharacterEncoding("UTF-8");
+        res.setContentType("text/html; charset=UTF-8");
 
         Long idMagistrado = obtenerIdMagistradoSesion(req, res);
         if (idMagistrado == null) return;
@@ -70,6 +71,7 @@ public class MagistradoServlet extends HttpServlet {
             throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         res.setCharacterEncoding("UTF-8");
+        res.setContentType("text/html; charset=UTF-8");
 
         Long idMagistrado = obtenerIdMagistradoSesion(req, res);
         if (idMagistrado == null) return;
@@ -78,7 +80,7 @@ public class MagistradoServlet extends HttpServlet {
         if ("programarAudiencia".equals(action)) {
             programarAudiencia(req, res);
         } else if ("cambiarEstadoToca".equals(action)) {
-            cambiarEstadoToca(req, res);
+            cambiarEstadoToca(req, res, idMagistrado);
         } else if ("guardarResultadoAudiencia".equals(action)) {
             guardarResultadoAudiencia(req, res, idMagistrado);
         } else if ("crearPonencia".equals(action)) {
@@ -164,6 +166,14 @@ public class MagistradoServlet extends HttpServlet {
                 Long idToca = Long.parseLong(idTocaParam.trim());
                 DetalleTocaDto detalle = tocService.obtenerDetalleToca(idToca);
                 if (detalle != null) {
+                    if ("resuelto".equals(detalle.getEstado())) {
+                        req.setAttribute("detalleToca", detalle);
+                        req.setAttribute("listaPonencias", ponService.listarPonencias(idMagistrado, idToca));
+                        req.setAttribute("documentoResolucion", tocService.traerResolucion(idToca, idMagistrado));
+                        req.getRequestDispatcher("/mag-resolucion-toca.jsp").forward(req, res);
+                        return;
+                    }
+
                     String verDetalle = req.getParameter("detalle");
                     if (!"1".equals(verDetalle)
                             && ("programada".equals(detalle.getEstado()) || "enProceso".equals(detalle.getEstado()))) {
@@ -172,6 +182,7 @@ public class MagistradoServlet extends HttpServlet {
                         return;
                     }
                     req.setAttribute("detalleToca", detalle);
+                    req.setAttribute("listaPonencias", ponService.listarPonencias(idMagistrado, idToca));
                 }
             } catch (NumberFormatException ignored) { }
         }
@@ -250,6 +261,15 @@ public class MagistradoServlet extends HttpServlet {
                 res.sendRedirect(req.getContextPath() + "/magistrados?action=agenda");
                 return;
             }
+
+            if ("resuelto".equals(detalle.getEstado())) {
+                req.setAttribute("detalleToca", detalle);
+                req.setAttribute("listaPonencias", ponService.listarPonencias(idMagistrado, idToca));
+                req.setAttribute("documentoResolucion", tocService.traerResolucion(idToca, idMagistrado));
+                req.getRequestDispatcher("/mag-resolucion-toca.jsp").forward(req, res);
+                return;
+            }
+
             cargarDatosResultadoAudiencia(req, idMagistrado, idToca, detalle);
             req.getRequestDispatcher("/mag-resultado-audiencia.jsp").forward(req, res);
         } catch (NumberFormatException e) {
@@ -351,13 +371,14 @@ public class MagistradoServlet extends HttpServlet {
         }
     }
 
-    private void cambiarEstadoToca(HttpServletRequest req, HttpServletResponse res)
+    private void cambiarEstadoToca(HttpServletRequest req, HttpServletResponse res, Long idMagistrado)
             throws IOException {
+        Long idToca = null;
         try {
-            Long idToca = Long.parseLong(req.getParameter("idToca"));
+            idToca = Long.parseLong(req.getParameter("idToca"));
             String nuevoEstado = req.getParameter("estado");
 
-            String error = tocService.cambiarEstado(idToca, nuevoEstado);
+            String error = tocService.cambiarEstado(idToca, nuevoEstado, idMagistrado);
             if (error != null) {
                 req.getSession().setAttribute("errorMsg", error);
                 res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas&idToca=" + idToca + "&detalle=1");
@@ -365,42 +386,52 @@ public class MagistradoServlet extends HttpServlet {
             }
 
             req.getSession().setAttribute("okMsg", "Estado del toca actualizado.");
-            res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas");
+            if ("resuelto".equals(nuevoEstado)) {
+                res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas&idToca=" + idToca + "&detalle=1");
+            } else {
+                res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas");
+            }
         } catch (Exception e) {
             req.getSession().setAttribute("errorMsg", "No se pudo actualizar el estado.");
-            res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas");
+            if (idToca != null) {
+                res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas&idToca=" + idToca + "&detalle=1");
+            } else {
+                res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas");
+            }
         }
     }
 
     private void guardarResultadoAudiencia(HttpServletRequest req, HttpServletResponse res, Long idMagistrado)
             throws IOException {
+        Long idToca = null;
         try {
-            Long idToca = Long.parseLong(req.getParameter("idToca"));
-            String resolucion = req.getParameter("resolucion");
+            idToca = Long.parseLong(req.getParameter("idToca"));
             String nuevoEstado = req.getParameter("estado");
-
-            if (resolucion == null || resolucion.isBlank()) {
-                req.getSession().setAttribute("errorMsg", "Debes escribir la resolución de la audiencia.");
-                res.sendRedirect(req.getContextPath() + "/magistrados?action=resultadoAudiencia&idToca=" + idToca);
-                return;
+            if (nuevoEstado == null || nuevoEstado.isBlank()) {
+                nuevoEstado = "resuelto";
             }
 
-            String error = tocService.cambiarEstado(idToca, nuevoEstado);
+            String error = tocService.cambiarEstado(idToca, nuevoEstado, idMagistrado);
             if (error != null) {
                 req.getSession().setAttribute("errorMsg", error);
                 res.sendRedirect(req.getContextPath() + "/magistrados?action=resultadoAudiencia&idToca=" + idToca);
                 return;
             }
 
-            req.getSession().setAttribute("okMsg", "Resultado de audiencia guardado correctamente.");
-            res.sendRedirect(req.getContextPath() + "/magistrados?action=agenda");
+            req.getSession().setAttribute("okMsg", "Toca actualizado y resuelto correctamente.");
+            res.sendRedirect(req.getContextPath() + "/magistrados?action=tocas&idToca=" + idToca + "&detalle=1");
         } catch (Exception e) {
-            req.getSession().setAttribute("errorMsg", "No se pudo guardar el resultado de la audiencia.");
-            res.sendRedirect(req.getContextPath() + "/magistrados?action=agenda");
+            req.getSession().setAttribute("errorMsg", "No se pudo actualizar el estado del toca.");
+            if (idToca != null) {
+                res.sendRedirect(req.getContextPath() + "/magistrados?action=resultadoAudiencia&idToca=" + idToca);
+            } else {
+                res.sendRedirect(req.getContextPath() + "/magistrados?action=agenda");
+            }
         }
     }
 
-   private Long obtenerIdMagistradoSesion(HttpServletRequest req, HttpServletResponse res)
+    /*
+    private Long obtenerIdMagistradoSesion(HttpServletRequest req, HttpServletResponse res)
             throws IOException {
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("idMagistrado") == null) {
@@ -409,7 +440,8 @@ public class MagistradoServlet extends HttpServlet {
         }
         return (Long) session.getAttribute("idMagistrado");
     }
-     /* private Long obtenerIdMagistradoSesion(HttpServletRequest req, HttpServletResponse res)
+    */
+    private Long obtenerIdMagistradoSesion(HttpServletRequest req, HttpServletResponse res)
             throws IOException {
         HttpSession session = req.getSession(true);
         Object attr = session.getAttribute("idMagistrado");
@@ -423,7 +455,7 @@ public class MagistradoServlet extends HttpServlet {
         Long idPrueba = 41L;
         session.setAttribute("idMagistrado", idPrueba);
         return idPrueba;
-    }*/
+    }
 
     private int parseIntOrZero(String val) {
         if (val == null || val.isBlank()) return 0;

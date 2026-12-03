@@ -9,6 +9,9 @@ public class PonenciaBean {
     private String estado;
     private LocalDate fechaMod;
     private String nombrePonencia;
+    private LocalDate fechaCreacion;
+    public LocalDate getFechaCreacion() {         return fechaCreacion;     }
+    public void setFechaCreacion(LocalDate fechaCreacion) {         this.fechaCreacion = fechaCreacion;     }
 
     public String getNombrePonencia() {
         return nombrePonencia;

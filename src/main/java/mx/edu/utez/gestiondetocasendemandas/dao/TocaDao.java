@@ -1,11 +1,13 @@
 package mx.edu.utez.gestiondetocasendemandas.dao;
 
 import mx.edu.utez.gestiondetocasendemandas.model.dto.DetalleTocaDto;
+import mx.edu.utez.gestiondetocasendemandas.model.dto.DetallesResolucionTocaDto;
 import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaTocasDto;
 import mx.edu.utez.gestiondetocasendemandas.model.dto.ListarTocasPorHorarioDto;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.TocaBean;
 import mx.edu.utez.gestiondetocasendemandas.util.Conexion;
 
+import java.io.StringReader;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -98,11 +100,16 @@ public class TocaDao {
                     "LEFT JOIN MATERIAS m ON COALESCE(o.ID_MATERIA, s.ID_MATERIA, mag.ID_MATERIA) = m.ID_MATERIA " +
                     "WHERE t.ID_TOCA = ?";
 
+    private static final String sql_existe_documentoResolucion =
+            "SELECT COUNT(*) FROM DOCUMENTOS_TOCA WHERE ID_TOCA = ?";
+
     private static final String sql_cambiarEstado_Toca =
-            "UPDATE TOCAS SET ESTADO = ? WHERE ID_TOCA = ?";
+            "UPDATE TOCAS SET ESTADO = ? WHERE ID_TOCA = ? AND ESTADO <> 'resuelto'";
 
     private static final String sql_asignarAudiencia_Toca =
-            "UPDATE TOCAS SET FECHA_AUDIENCIA = ?, HORARIO = ?, MODALIDAD = ?, ESTADO = 'programada' WHERE ID_TOCA = ?";
+            "UPDATE TOCAS SET FECHA_AUDIENCIA = ?, HORARIO = ?, MODALIDAD = ?, ESTADO = 'programada' " +
+                    "WHERE ID_TOCA = ? AND ESTADO <> 'resuelto'";
+
     private static final String sql_liberarAudienciasVencidas =
             "UPDATE TOCAS " +
                     "SET ESTADO = 'porProgramar', " +
@@ -123,6 +130,80 @@ public class TocaDao {
                     "  AND t.ESTADO = 'programada' " +
                     "  AND TRUNC(t.FECHA_AUDIENCIA) BETWEEN ? AND ? " +
                     "ORDER BY t.FECHA_AUDIENCIA ASC, t.HORARIO ASC";
+    private static final String sql_crear_detalleResolucionToca =
+            "INSERT INTO DOCUMENTOS_TOCA (ID_TOCA, NOMBRE_DOCUMENTO, DOCUMENTO_UNIDO) VALUES (?, ?, ?)";
+
+    private static final String sql_detalleResolucionToca =
+            "SELECT d.ID_DOCUMENTO, d.ID_TOCA, d.NOMBRE_DOCUMENTO, d.DOCUMENTO_UNIDO, d.FECHA_CREACION " +
+                    "FROM DOCUMENTOS_TOCA d " +
+                    "INNER JOIN TOCAS t ON d.ID_TOCA = t.ID_TOCA " +
+                    "WHERE d.ID_TOCA = ? AND t.ID_MAGISTRADO = ?";
+
+    public DetallesResolucionTocaDto buscarResolucion(Long idToca, Long idMagistrado) {
+        if (idToca == null || idToca <= 0 || idMagistrado == null || idMagistrado <= 0) {
+            return null;
+        }
+
+        DetallesResolucionTocaDto resolucion = null;
+
+        try (Connection conexion = Conexion.getConexion();
+             PreparedStatement prs = conexion.prepareStatement(sql_detalleResolucionToca)) {
+
+            prs.setLong(1, idToca);
+            prs.setLong(2, idMagistrado);
+
+            try (ResultSet rs = prs.executeQuery()) {
+                if (rs.next()) {
+                    resolucion = new DetallesResolucionTocaDto();
+                    resolucion.setIdResolucion(rs.getLong("ID_DOCUMENTO"));
+                    resolucion.setIdToca(rs.getLong("ID_TOCA"));
+                    resolucion.setNombreDoc(rs.getString("NOMBRE_DOCUMENTO"));
+                    resolucion.setDocumentoUnido(rs.getString("DOCUMENTO_UNIDO"));
+                    if (rs.getTimestamp("FECHA_CREACION") != null) {
+                        resolucion.setFechaCierre(rs.getTimestamp("FECHA_CREACION").toLocalDateTime().toLocalDate());
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error al consultar la resolución del toca", e);
+        }
+
+        return resolucion;
+    }
+
+    public boolean crearDocumentoResolucion(DetallesResolucionTocaDto resolucion) {
+        if (resolucion == null || resolucion.getIdToca() == null || resolucion.getIdToca() <= 0) {
+            return false;
+        }
+
+        String nombreDoc = (resolucion.getNombreDoc() != null && !resolucion.getNombreDoc().isBlank())
+                ? resolucion.getNombreDoc().trim()
+                : ("Resolucion_Toca_" + resolucion.getIdToca());
+
+        String contenido = resolucion.getDocumentoUnido() != null ? resolucion.getDocumentoUnido() : "";
+
+        try (Connection conexion = Conexion.getConexion()) {
+            try (PreparedStatement checkPs = conexion.prepareStatement(sql_existe_documentoResolucion)) {
+                checkPs.setLong(1, resolucion.getIdToca());
+                try (ResultSet rs = checkPs.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        return false;
+                    }
+                }
+            }
+
+            try (PreparedStatement prs = conexion.prepareStatement(sql_crear_detalleResolucionToca)) {
+                prs.setLong(1, resolucion.getIdToca());
+                prs.setString(2, nombreDoc);
+                prs.setCharacterStream(3, new StringReader(contenido));
+                return prs.executeUpdate() > 0;
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error al guardar el documento de resolución del toca", e);
+        }
+    }
+
     public List<ListarTocasPorHorarioDto> listarAudienciasPorSemana(Long idMagistrado, LocalDate inicio, LocalDate fin) {
         List<ListarTocasPorHorarioDto> lista = new ArrayList<>();
 
@@ -218,6 +299,9 @@ public class TocaDao {
     }
 
     public boolean actualizarEstado(TocaBean toca) {
+        if (toca == null || toca.getIdToca() == null || toca.getEstado() == null) {
+            return false;
+        }
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_cambiarEstado_Toca)) {
 
@@ -232,6 +316,9 @@ public class TocaDao {
     }
 
     public boolean asignarHorario(TocaBean toca) {
+        if (toca == null || toca.getIdToca() == null) {
+            return false;
+        }
         try (Connection conexion = Conexion.getConexion();
              PreparedStatement prs = conexion.prepareStatement(sql_asignarAudiencia_Toca)) {
 
@@ -246,6 +333,7 @@ public class TocaDao {
             return false;
         }
     }
+
 
     public List<ListaTocasDto> listarTocas(Long idMagistrado) {
         List<ListaTocasDto> lista = new ArrayList<>();

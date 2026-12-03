@@ -1,49 +1,181 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+
 <%-- 09 Detalle del toca --%>
-<div class="overlay" id="m-detalle"><div class="modal">
-  <div class="modal-head"><div><div class="eyebrow">Expediente jurisdiccional</div><h2>Toca 00482/2026</h2></div><button class="x" onclick="cerrar('m-detalle')">✕</button></div>
-  <p><span class="badge warn">Por programar</span> <span class="hint">&nbsp;Recibido el 19 de noviembre de 2026</span></p>
-  <dl class="dl" style="border-top:1px solid var(--line);padding-top:16px">
-    <div><dt>Tipo de asunto</dt><dd>Apelación civil</dd></div><div><dt>Órgano de origen</dt><dd>Juzgado Tercero de lo Civil</dd></div>
-    <div><dt>Expediente de origen</dt><dd>00316/2026</dd></div><div><dt>Fecha de radicación</dt><dd>19 de noviembre de 2026</dd></div>
-    <div><dt>Sala asignada</dt><dd>Primera Sala Civil · Distrito Centro</dd></div><div><dt>Magistrada responsable</dt><dd>Elena Hernández García</dd></div>
-    <div><dt>Partes del proceso</dt><dd>Datos personales reservados</dd></div><div><dt>Fecha de audiencia</dt><dd>Sin programar</dd></div>
-  </dl>
-  <h3 style="font-size:15px;border-top:1px solid var(--line);padding-top:16px">Síntesis del asunto</h3>
-  <p class="sub" style="margin:6px 0 14px">Recurso de apelación interpuesto contra una resolución en materia civil. Expediente recibido para su revisión y programación de audiencia.</p>
-  <h3 style="font-size:15px;margin-bottom:8px">Escritos adjuntos</h3>
-  <div class="adj"><div>Escrito de apelación<small>Recibido el 19 nov 2026</small></div><button class="btn light sm" onclick="cambiar('m-detalle','m-previa')">Ver</button></div>
-  <div class="adj"><div>Acuerdo de radicación<small>Emitido el 19 nov 2026</small></div><button class="btn light sm" onclick="cambiar('m-detalle','m-previa')">Ver</button></div>
-  <div class="modal-foot"><div><button class="btn light" onclick="cerrar('m-detalle')">Cerrar</button> <span class="hint">&nbsp;Horario del centro de México</span></div>
-    <button class="btn" onclick="cambiar('m-detalle','m-programar')">Programar audiencia</button></div>
-</div></div>
+<div class="overlay" id="m-detalle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">Expediente jurisdiccional</div>
+        <h2>${not empty detalleToca.folioToca ? detalleToca.folioToca : 'Toca'}</h2>
+      </div>
+      <button type="button" class="x" onclick="cerrar('m-detalle')">✕</button>
+    </div>
+
+    <p>
+      <c:choose>
+        <c:when test="${detalleToca.estado == 'resuelto'}">
+          <span class="badge off">Concluido</span>
+        </c:when>
+        <c:when test="${detalleToca.estado == 'programada'}">
+          <span class="badge">Programada</span>
+        </c:when>
+        <c:when test="${detalleToca.estado == 'enProceso'}">
+          <span class="badge">En proceso</span>
+        </c:when>
+        <c:otherwise>
+          <span class="badge warn">Por programar</span>
+        </c:otherwise>
+      </c:choose>
+      <c:if test="${not empty detalleToca.fechaRecibido}">
+        <span class="hint">&nbsp;Recibido el ${detalleToca.fechaRecibido}</span>
+      </c:if>
+    </p>
+
+    <dl class="dl" style="border-top:1px solid var(--line);padding-top:16px">
+      <div>
+        <dt>Tipo de asunto</dt>
+        <dd>${not empty detalleToca.materia ? detalleToca.materia : 'Sin especificar'}</dd>
+      </div>
+      <div>
+        <dt>Órgano de origen</dt>
+        <dd>${not empty detalleToca.organoDeOrigen ? detalleToca.organoDeOrigen : 'Sin especificar'}</dd>
+      </div>
+      <div>
+        <dt>Expediente de origen</dt>
+        <dd>${not empty detalleToca.numeroExpediente ? detalleToca.numeroExpediente : '—'}</dd>
+      </div>
+      <div>
+        <dt>Fecha de radicación</dt>
+        <dd>${not empty detalleToca.fechaApertura ? detalleToca.fechaApertura : '—'}</dd>
+      </div>
+      <div>
+        <dt>Sala asignada</dt>
+        <dd>
+          ${not empty detalleToca.nombreSala ? detalleToca.nombreSala : 'Sin sala'}
+          <c:if test="${not empty detalleToca.distrito}"> · ${detalleToca.distrito}</c:if>
+        </dd>
+      </div>
+      <div>
+        <dt>Magistrada/o responsable</dt>
+        <dd>${not empty detalleToca.nombreMagistrado ? detalleToca.nombreMagistrado : '—'}</dd>
+      </div>
+      <div>
+        <dt>Partes del proceso</dt>
+        <dd>Datos personales reservados</dd>
+      </div>
+      <div>
+        <dt>Fecha de audiencia</dt>
+        <dd>
+          <c:choose>
+            <c:when test="${not empty detalleToca.fechaAudiencia}">
+              ${detalleToca.fechaAudiencia}
+              <c:if test="${not empty detalleToca.horario}"> · ${detalleToca.horario} h</c:if>
+            </c:when>
+            <c:otherwise>Sin programar</c:otherwise>
+          </c:choose>
+        </dd>
+      </div>
+    </dl>
+
+    <h3 style="font-size:15px;border-top:1px solid var(--line);padding-top:16px">Síntesis del asunto</h3>
+    <p class="sub" style="margin:6px 0 14px">
+      ${not empty detalleToca.sintesis ? detalleToca.sintesis : 'Expediente recibido para su revisión y programación de audiencia.'}
+    </p>
+
+    <div class="modal-foot">
+      <div>
+        <button type="button" class="btn light" onclick="cerrar('m-detalle')">Cerrar</button>
+        <span class="hint">&nbsp;Horario del centro de México</span>
+      </div>
+      <c:if test="${detalleToca.estado != 'resuelto'}">
+        <button type="button" class="btn" onclick="cambiar('m-detalle','m-programar')">Programar audiencia</button>
+      </c:if>
+    </div>
+  </div>
+</div>
 
 <%-- 10 Programar audiencia --%>
-<div class="overlay" id="m-programar"><form class="modal" action="mag-tocas.jsp" method="get">
-  <input type="hidden" name="programada" value="1">
-  <div class="modal-head"><div><div class="eyebrow">Programación de audiencia</div><h2>Programar fecha de audiencia</h2></div><button type="button" class="x" onclick="cerrar('m-programar')">✕</button></div>
-  <div class="resumen"><b>Toca 00482/2026 · Apelación civil</b><small>Primera Sala Civil · Magistrada Elena Hernández García</small></div>
-  <div class="card-top" style="margin:0"><b>Noviembre de 2026</b><span class="hint">Semana del 16 al 22</span></div>
-  <div class="week">
-    <button type="button" class="day" data-d="16"><small>LUN</small>16</button><button type="button" class="day" data-d="17"><small>MAR</small>17</button>
-    <button type="button" class="day" data-d="18"><small>MIÉ</small>18</button><button type="button" class="day" data-d="19"><small>JUE</small>19</button>
-    <button type="button" class="day sel" data-d="20"><small>VIE</small>20</button><button type="button" class="day" data-d="21"><small>SÁB</small>21</button>
-    <button type="button" class="day" data-d="22"><small>DOM</small>22</button>
-  </div>
-  <div class="grid g3">
-    <div><label>Fecha de audiencia *</label><input id="fecha" name="fecha" value="20 / 11 / 2026" required></div>
-    <div><label>Hora de inicio *</label><input name="hora" value="11:30 h" required></div>
-    <div><label>Duración *</label><select name="duracion"><option>30 minutos</option><option selected>60 minutos</option><option>90 minutos</option></select></div>
-  </div>
-  <div class="ok-box">✓ Horario disponible · Finaliza a las 12:30 h. Sin conflicto en la sala.</div>
-  <div class="grid g2">
-    <div><label>Modalidad *</label><select name="modalidad"><option selected>Presencial</option><option>Videoconferencia</option></select></div>
-    <div><label>Sala asignada · Solo lectura</label><div class="ro">Primera Sala Civil</div></div>
-  </div>
-  <div><label>Ubicación · Sistema externo</label><div class="ro">Sede Centro · Av. Juárez 100, Edificio A, piso 2</div></div>
-  <p class="hint" style="margin-top:12px">La fecha quedará asociada al toca y podrá consultarse en la agenda de la sala. Todos los horarios corresponden al centro de México.</p>
-  <div class="modal-foot"><span class="hint">* Campos obligatorios</span>
-    <div class="actions"><button type="button" class="btn light" onclick="cerrar('m-programar')">Cancelar</button><button class="btn">Confirmar audiencia</button></div></div>
-</form></div>
+<div class="overlay" id="m-programar">
+  <form class="modal" action="${pageContext.request.contextPath}/magistrados" method="post">
+    <input type="hidden" name="action" value="programarAudiencia">
+    <input type="hidden" name="idToca" value="${detalleToca.idToca}">
+
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">Programación de audiencia</div>
+        <h2>Programar fecha de audiencia</h2>
+      </div>
+      <button type="button" class="x" onclick="cerrar('m-programar')">✕</button>
+    </div>
+
+    <div class="resumen">
+      <b>Toca ${not empty detalleToca.folioToca ? detalleToca.folioToca : '—'} · ${not empty detalleToca.materia ? detalleToca.materia : 'Asunto'}</b>
+      <small>
+        ${not empty detalleToca.nombreSala ? detalleToca.nombreSala : 'Sala asignada'} · Magistratura ${not empty detalleToca.nombreMagistrado ? detalleToca.nombreMagistrado : '—'}
+      </small>
+    </div>
+
+    <div class="grid g3">
+      <div>
+        <label for="fechaAudiencia">Fecha de audiencia *</label>
+        <input type="date"
+               id="fechaAudiencia"
+               name="fechaAudiencia"
+               min="${fechaHoy}"
+               value="${not empty detalleToca.fechaAudiencia ? detalleToca.fechaAudiencia : fechaHoy}"
+               required>
+      </div>
+      <div>
+        <label for="horario">Hora de inicio *</label>
+        <input type="time"
+               id="horario"
+               name="horario"
+               min="08:00"
+               max="16:00"
+               value="${not empty detalleToca.horario ? detalleToca.horario : '10:00'}"
+               required>
+      </div>
+      <div>
+        <label>Duración *</label>
+        <input type="text" value="60 minutos" readonly style="background:#f6f4ef;">
+      </div>
+    </div>
+
+    <div class="ok-box">✓ Horario disponible · Sin conflicto en la sala.</div>
+
+    <div class="grid g2">
+      <div>
+        <label for="modalidad">Modalidad *</label>
+        <select id="modalidad" name="modalidad" required>
+          <option value="presencial" ${detalleToca.modalidad == 'presencial' ? 'selected' : ''}>Presencial</option>
+          <option value="virtual" ${detalleToca.modalidad == 'virtual' ? 'selected' : ''}>Virtual</option>
+        </select>
+      </div>
+      <div>
+        <label>Sala asignada · Solo lectura</label>
+        <div class="ro">${not empty detalleToca.nombreSala ? detalleToca.nombreSala : 'Sala asignada'}</div>
+      </div>
+    </div>
+
+    <div>
+      <label>Ubicación · Distrito</label>
+      <div class="ro">${not empty detalleToca.distrito ? detalleToca.distrito : 'Sede Judicial'}</div>
+    </div>
+
+    <p class="hint" style="margin-top:12px">
+      La fecha quedará asociada al toca y podrá consultarse en la agenda de la sala. Todos los horarios corresponden al centro de México.
+    </p>
+
+    <div class="modal-foot">
+      <span class="hint">* Campos obligatorios</span>
+      <div class="actions">
+        <button type="button" class="btn light" onclick="cerrar('m-programar')">Cancelar</button>
+        <button type="submit" class="btn">Confirmar audiencia</button>
+      </div>
+    </div>
+  </form>
+</div>
 
 <%-- 11 Vista previa de documento --%>
 <div class="overlay" id="m-previa"><div class="modal">

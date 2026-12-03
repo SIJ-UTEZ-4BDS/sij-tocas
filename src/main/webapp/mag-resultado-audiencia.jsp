@@ -55,7 +55,7 @@
             <%-- FORMULARIO PARA CREAR PONENCIA CON NOMBRE AUTOGENERADO --%>
             <div id="boxNuevaPonencia" style="display:none; background:#faf9f6; border:1px solid #d8d4c8; border-radius:10px; padding:14px; margin-bottom:16px;">
                 <h3 style="margin:0 0 8px 0; font-size:0.95rem;">Agregar ponencia</h3>
-                <form action="${pageContext.request.contextPath}/magistrados" method="post">
+                <form id="formNuevaPonencia" action="${pageContext.request.contextPath}/magistrados" method="post">
                     <input type="hidden" name="action" value="crearPonencia">
                     <input type="hidden" name="idToca" value="${detalleToca.idToca}">
                     <input type="hidden" name="nombrePonencia" value="">
@@ -65,12 +65,17 @@
                         <textarea id="txtNuevaPonencia"
                                   name="textoPonencia"
                                   rows="3"
-                                  placeholder="Escribe el contenido o déjalo vacío y edítalo después..."
+                                  placeholder="Escribe el contenido de la ponencia..."
                                   style="width:100%; padding:10px; border-radius:8px; border:1px solid #d8d4c8; background:#fff;"></textarea>
                     </div>
+                    <small class="hint" style="display:block; margin-bottom:10px;">
+                        La ponencia se guardará directamente con estado <b>Finalizada</b>.
+                    </small>
                     <div style="display:flex; justify-content:flex-end; gap:8px;">
                         <button type="button" class="btn light sm" onclick="toggleNuevaPonencia()">Cancelar</button>
-                        <button type="submit" class="btn sm">Crear ponencia</button>
+                        <button type="button" class="btn sm" onclick="solicitarConfirmacionForm(document.getElementById('formNuevaPonencia'), 'Guardar ponencia', '¿Estás seguro de guardar esta ponencia? Quedará registrada como Finalizada.')">
+                            Guardar ponencia
+                        </button>
                     </div>
                 </form>
             </div>
@@ -79,14 +84,6 @@
                 <input type="hidden" name="action" value="guardarResultadoAudiencia">
                 <input type="hidden" name="idToca" value="${detalleToca.idToca}">
 
-                <div style="margin-bottom: 14px;">
-                    <label for="txtResolucion">Resolución escrita</label>
-                    <textarea id="txtResolucion"
-                              name="resolucion"
-                              rows="6"
-                              placeholder="Escriba aquí la resolución"
-                              style="width:100%; padding:12px; border-radius:10px; border:1px solid #d8d4c8; background:#faf9f6;"></textarea>
-                </div>
 
                 <div style="margin-bottom: 14px;">
                     <label for="selEstado">Actualizar estado del toca</label>
@@ -116,60 +113,74 @@
                 </div>
             </form>
         </section>
+            <%-- LISTA Y EDICIÓN DE PONENCIAS REGISTRADAS (SOLO APARECE SI EXISTEN PONENCIAS) --%>
+            <c:if test="${not empty listaPonencias}">
+                <section class="card" id="seccionPonencias">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <h2 style="margin:0;">Ponencias del toca</h2>
+                        <span class="hint">${listaPonencias.size()} registradas</span>
+                    </div>
 
-        <%-- LISTA Y EDICIÓN DE PONENCIAS REGISTRADAS (SOLO APARECE SI EXISTEN PONENCIAS) --%>
-        <c:if test="${not empty listaPonencias}">
-            <section class="card" id="seccionPonencias">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <h2 style="margin:0;">Ponencias del toca</h2>
-                    <span class="hint">${listaPonencias.size()} registradas</span>
-                </div>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        <c:forEach var="p" items="${listaPonencias}" varStatus="st">
+                            <c:set var="esFinalizada" value="${p.estado == 'finalizada'}" />
+                            <form id="formEditarPonencia_${st.index}"
+                                  action="${pageContext.request.contextPath}/magistrados"
+                                  method="post"
+                                  style="background:#faf9f6; border:1px solid #e2dfd5; border-radius:10px; padding:14px;">
+                                <input type="hidden" name="action" value="editarPonencia">
+                                <input type="hidden" name="idToca" value="${detalleToca.idToca}">
+                                <input type="hidden" name="idPonencia" value="${p.id}">
+                                <input type="hidden" name="estadoPonencia" value="finalizada">
 
-                <div style="display:flex; flex-direction:column; gap:12px;">
-                    <c:forEach var="p" items="${listaPonencias}">
-                        <form action="${pageContext.request.contextPath}/magistrados" method="post"
-                              style="background:#faf9f6; border:1px solid #e2dfd5; border-radius:10px; padding:14px;">
-                            <input type="hidden" name="action" value="editarPonencia">
-                            <input type="hidden" name="idToca" value="${detalleToca.idToca}">
-                            <input type="hidden" name="idPonencia" value="${p.id}">
+                                <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
+                                    <div style="flex:1; min-width:200px;">
+                                        <label style="display:block; margin-bottom:4px;">Ponencia</label>
+                                        <input type="text"
+                                               name="nombrePonencia"
+                                               value="${p.nombrePonencia}"
+                                            ${esFinalizada ? 'readonly tabindex="-1"' : ''}
+                                               style="width:100%; font-weight:700; padding:8px 10px; border-radius:8px; border:1px solid #d8d4c8; background:${esFinalizada ? '#f1efe9' : '#fff'}; ${esFinalizada ? 'pointer-events:none; user-select:none;' : ''}">
+                                    </div>
 
-                            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:200px;">
-                                    <label style="display:block; margin-bottom:4px;">Ponencia</label>
-                                    <input type="text"
-                                           name="nombrePonencia"
-                                           value="${p.nombrePonencia}"
-                                           style="width:100%; font-weight:700; padding:8px 10px; border-radius:8px; border:1px solid #d8d4c8; background:#fff;">
+                                    <div style="min-width:150px;">
+                                        <label style="display:block; margin-bottom:4px;">Estado</label>
+                                        <div style="padding:8px 12px; border-radius:8px; border:1px solid #d8d4c8; background:#f1efe9; display:flex; align-items:center; justify-content:center;">
+                                            <span class="badge off">Finalizada</span>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div style="min-width:160px;">
-                                    <label style="display:block; margin-bottom:4px;">Estado</label>
-                                    <select name="estadoPonencia"
-                                            style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #d8d4c8; background:#fff;">
-                                        <option value="enProceso" ${p.estado == 'enProceso' ? 'selected' : ''}>En proceso</option>
-                                        <option value="finalizada" ${p.estado == 'finalizada' ? 'selected' : ''}>Finalizada</option>
-                                    </select>
+                                <div style="margin-bottom:10px;">
+                                    <label style="display:block; margin-bottom:4px;">Contenido de la ponencia</label>
+                                    <textarea name="textoPonencia"
+                                              rows="3"
+                                        ${esFinalizada ? 'readonly tabindex="-1"' : ''}
+                                              style="width:100%; padding:10px; border-radius:8px; border:1px solid #d8d4c8; background:${esFinalizada ? '#f1efe9' : '#fff'}; ${esFinalizada ? 'pointer-events:none; user-select:none;' : ''}">${p.texto}</textarea>
                                 </div>
-                            </div>
 
-                            <div style="margin-bottom:10px;">
-                                <label style="display:block; margin-bottom:4px;">Contenido de la ponencia</label>
-                                <textarea name="textoPonencia"
-                                          rows="3"
-                                          style="width:100%; padding:10px; border-radius:8px; border:1px solid #d8d4c8; background:#fff;">${p.texto}</textarea>
-                            </div>
-
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <small class="hint">
-                                    <c:if test="${not empty p.fechaMod}">Última edición: ${p.fechaMod}</c:if>
-                                </small>
-                                <button type="submit" class="btn light sm">Guardar cambios</button>
-                            </div>
-                        </form>
-                    </c:forEach>
-                </div>
-            </section>
-        </c:if>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                                    <div style="display:flex; gap:14px; flex-wrap:wrap;">
+                                        <small class="hint">
+                                            <b>Creación:</b> ${not empty p.fechaCreacion ? p.fechaCreacion : '—'}
+                                        </small>
+                                        <small class="hint">
+                                            <b>Última edición:</b> ${not empty p.fechaMod ? p.fechaMod : '—'}
+                                        </small>
+                                    </div>
+                                    <c:if test="${not esFinalizada}">
+                                        <button type="button"
+                                                class="btn light sm"
+                                                onclick="solicitarConfirmacionForm(document.getElementById('formEditarPonencia_${st.index}'), 'Guardar ponencia', '¿Estás seguro de guardar esta ponencia? Se marcará como Finalizada y no podrá modificarse después.')">
+                                            Guardar ponencia
+                                        </button>
+                                    </c:if>
+                                </div>
+                            </form>
+                        </c:forEach>
+                    </div>
+                </section>
+            </c:if>
     </div>
 
     <%-- AUDIENCIA DE REFERENCIA + UN SOLO BOTÓN REPROGRAMAR --%>
@@ -342,6 +353,20 @@
         </form>
     </div>
 </div>
+<div id="modalConfirmarAccion"
+     style="display:none; position:fixed; inset:0; width:100vw; height:100vh; z-index:10000; background:rgba(20, 24, 22, 0.48); align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#ffffff; color:#1f2421; border:1px solid #e2dfd5; border-radius:16px; padding:22px 24px; max-width:440px; width:100%; box-shadow:0 22px 55px rgba(0,0,0,0.24);">
+        <div class="eyebrow" style="margin-bottom:4px;">CONFIRMACIÓN</div>
+        <h3 id="tituloConfirmModal" style="margin:0 0 8px 0; font-size:1.1rem;">¿Estás seguro de guardar?</h3>
+        <div style="background:#faf9f6; border-left:4px solid #8a6d3b; padding:10px 12px; border-radius:8px; margin-bottom:18px; font-size:0.92rem; line-height:1.45;">
+            <span id="mensajeConfirmModal">Verifica la información antes de continuar.</span>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn light sm" onclick="cerrarConfirmModal()">Cancelar</button>
+            <button type="button" id="btnConfirmarModal" class="btn sm">Sí, guardar</button>
+        </div>
+    </div>
+</div>
 
 <script>
     function toggleNuevaPonencia() {
@@ -353,6 +378,16 @@
             const txt = document.getElementById('txtNuevaPonencia');
             if (txt) txt.focus();
         }
+    }
+    function actualizarFinReprog() {
+        const inputHora = document.getElementById('reprogHora');
+        const spanFin = document.getElementById('horaFinReprog');
+        if (!inputHora || !spanFin || !inputHora.value) return;
+
+        const [h, m] = inputHora.value.split(':').map(Number);
+        const finH = String((h + 1) % 24).padStart(2, '0');
+        const finM = String(m).padStart(2, '0');
+        spanFin.textContent = finH + ':' + finM;
     }
 
     function abrirReprogramar() {
@@ -380,7 +415,14 @@
         modal.classList.remove('open');
         modal.style.display = 'none';
     }
-
+    function confirmarEdicionPonencia(form) {
+        const sel = form.querySelector('select[name="estadoPonencia"]');
+        const vaAFinalizar = sel && sel.value === 'finalizada';
+        const mensaje = vaAFinalizar
+            ? '¿Estás seguro de guardar? Al marcar esta ponencia como Finalizada ya no podrá editarse.'
+            : '¿Estás seguro de guardar los cambios de esta ponencia?';
+        return confirm(mensaje);
+    }
     actualizarFinReprog();
 </script>
 

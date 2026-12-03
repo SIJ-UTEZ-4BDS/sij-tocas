@@ -15,22 +15,21 @@ public class PonenciaDao {
 
     private static final String sql_listarPonencias =
             "SELECT p.ID_PONENCIA, p.ID_TOCA, p.NOMBRE_PONENCIA, p.DESCRIPCION_PONENCIA, " +
-                    "       p.FECHA_MOD, p.ESTADO, t.FOLIO_TOCA, t.ESTADO AS estadoToca " +
+                    "       p.FECHA_CREACION, p.FECHA_MOD, p.ESTADO, t.FOLIO_TOCA, t.ESTADO AS estadoToca " +
                     "FROM PONENCIAS p " +
                     "INNER JOIN TOCAS t ON p.ID_TOCA = t.ID_TOCA " +
                     "WHERE t.ID_MAGISTRADO = ? AND p.ID_TOCA = ? " +
-                    "ORDER BY p.FECHA_MOD DESC, p.ID_PONENCIA DESC";
+                    "ORDER BY COALESCE(p.FECHA_MOD, p.FECHA_CREACION) DESC, p.ID_PONENCIA DESC";
 
     private static final String sql_infoPonencia =
             "SELECT p.ID_PONENCIA, p.ID_TOCA, p.NOMBRE_PONENCIA, p.DESCRIPCION_PONENCIA, " +
-                    "       p.FECHA_MOD, p.ESTADO, t.FOLIO_TOCA, t.ESTADO AS estadoToca " +
+                    "       p.FECHA_CREACION, p.FECHA_MOD, p.ESTADO, t.FOLIO_TOCA, t.ESTADO AS estadoToca " +
                     "FROM PONENCIAS p " +
                     "INNER JOIN TOCAS t ON p.ID_TOCA = t.ID_TOCA " +
                     "WHERE t.ID_MAGISTRADO = ? AND p.ID_PONENCIA = ?";
-
     private static final String sql_crearPonencia =
             "INSERT INTO PONENCIAS (ID_TOCA, NOMBRE_PONENCIA, DESCRIPCION_PONENCIA, FECHA_MOD, ESTADO) " +
-                    "VALUES (?, ?, ?, SYSDATE, 'enProceso')";
+                    "VALUES (?, ?, ?, SYSDATE, ?)";
 
     private static final String sql_editarPonencia =
             "UPDATE PONENCIAS p " +
@@ -77,6 +76,9 @@ public class PonenciaDao {
                     dto.setIdToca(rs.getLong("ID_TOCA"));
                     dto.setNombrePonencia(rs.getString("NOMBRE_PONENCIA"));
                     dto.setTexto(rs.getString("DESCRIPCION_PONENCIA"));
+                    if (rs.getTimestamp("FECHA_CREACION") != null)
+                    { dto.setFechaCreacion(rs.getTimestamp("FECHA_CREACION").toLocalDateTime().toLocalDate()); }
+
                     if (rs.getDate("FECHA_MOD") != null) {
                         dto.setFechaMod(rs.getDate("FECHA_MOD").toLocalDate());
                     }
@@ -108,6 +110,9 @@ public class PonenciaDao {
                     dto.setIdToca(rs.getLong("ID_TOCA"));
                     dto.setNombrePonencia(rs.getString("NOMBRE_PONENCIA"));
                     dto.setTexto(rs.getString("DESCRIPCION_PONENCIA"));
+                    if (rs.getTimestamp("FECHA_CREACION") != null) {
+                        dto.setFechaCreacion(rs.getTimestamp("FECHA_CREACION").toLocalDateTime().toLocalDate());
+                    }
                     if (rs.getDate("FECHA_MOD") != null) {
                         dto.setFechaMod(rs.getDate("FECHA_MOD").toLocalDate());
                     }
@@ -127,9 +132,14 @@ public class PonenciaDao {
              PreparedStatement prs = conexion.prepareStatement(sql_crearPonencia)) {
 
             String textoSeguro = ponencia.getTexto() != null ? ponencia.getTexto() : "";
+            String estadoSeguro = (ponencia.getEstado() != null && !ponencia.getEstado().isBlank())
+                    ? ponencia.getEstado().trim()
+                    : "finalizada";
+
             prs.setLong(1, ponencia.getIdToca());
             prs.setString(2, ponencia.getNombrePonencia());
             prs.setCharacterStream(3, new StringReader(textoSeguro));
+            prs.setString(4, estadoSeguro);
             return prs.executeUpdate() > 0;
 
         } catch (SQLException e) {

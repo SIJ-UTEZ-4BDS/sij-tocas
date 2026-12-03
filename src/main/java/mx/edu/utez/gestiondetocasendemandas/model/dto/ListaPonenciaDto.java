@@ -11,6 +11,9 @@ public class ListaPonenciaDto {
     private LocalDate fechaMod;
     private String folioToca;
     private String estadoToca;
+    private LocalDate fechaCreacion;         
+    public LocalDate getFechaCreacion() {         return fechaCreacion;     }
+    public void setFechaCreacion(LocalDate fechaCreacion) {         this.fechaCreacion = fechaCreacion;     }
 
     public String getNombrePonencia() {
         return nombrePonencia;

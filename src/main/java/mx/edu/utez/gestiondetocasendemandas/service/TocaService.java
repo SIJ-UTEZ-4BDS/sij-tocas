@@ -1,18 +1,20 @@
 package mx.edu.utez.gestiondetocasendemandas.service;
 
+import mx.edu.utez.gestiondetocasendemandas.dao.PonenciaDao;
 import mx.edu.utez.gestiondetocasendemandas.dao.TocaDao;
-import mx.edu.utez.gestiondetocasendemandas.model.dto.DetalleTocaDto;
-import mx.edu.utez.gestiondetocasendemandas.model.dto.ListaTocasDto;
-import mx.edu.utez.gestiondetocasendemandas.model.dto.ListarTocasPorHorarioDto;
+import mx.edu.utez.gestiondetocasendemandas.model.dto.*;
 import mx.edu.utez.gestiondetocasendemandas.model.sistemaTocas.TocaBean;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;public class TocaService {
+import java.util.List;
+public class TocaService {
 
     private final TocaDao tocaDao = new TocaDao();
+    private final PonenciaDao ponenciaDao = new PonenciaDao();
 
     private static final List<String> ESTADOS_VALIDOS = Arrays.asList(
             "porProgramar", "programada", "enProceso", "resuelto"
@@ -130,7 +132,7 @@ import java.util.List;public class TocaService {
         return null;
     }
 
-    public String cambiarEstado(Long idToca, String nuevoEstado) {
+    public String cambiarEstado(Long idToca, String nuevoEstado, Long idMagistrado) {
         if (idToca == null || idToca <= 0) {
             return "El toca seleccionado no es válido.";
         }
@@ -149,8 +151,18 @@ import java.util.List;public class TocaService {
             return "No se encontró el toca especificado.";
         }
 
-        if ("resuelto".equals(estadoNormalizado) && actual.getFechaAudiencia() == null) {
-            return "No puedes marcar como resuelto un toca sin audiencia programada.";
+        if ("resuelto".equals(actual.getEstado())) {
+            return "Este toca ya está resuelto y no puede modificarse.";
+        }
+
+        if ("resuelto".equals(estadoNormalizado)) {
+            if (actual.getFechaAudiencia() == null) {
+                return "No puedes marcar como resuelto un toca sin audiencia programada.";
+            }
+            String errorDoc = generarYGuardarDocumentoResolucion(idToca, idMagistrado);
+            if (errorDoc != null) {
+                return errorDoc;
+            }
         }
 
         TocaBean bean = new TocaBean();
@@ -165,10 +177,93 @@ import java.util.List;public class TocaService {
         return null;
     }
 
+    public String generarYGuardarDocumentoResolucion(Long idToca, Long idMagistrado) {
+        if (idToca == null || idToca <= 0) {
+            return "El identificador del toca no es válido.";
+        }
+        if (idMagistrado == null || idMagistrado <= 0) {
+            return "No se encontró una sesión válida de magistratura.";
+        }
+
+        DetalleTocaDto detalle = tocaDao.obtenerDetalleToca(idToca);
+        if (detalle == null) {
+            return "No se encontró el toca especificado.";
+        }
+
+        if ("resuelto".equalsIgnoreCase(detalle.getEstado())) {
+            return "Este toca ya está resuelto y su documento de resolución no puede modificarse.";
+        }
+
+        DetallesResolucionTocaDto existente = tocaDao.buscarResolucion(idToca, idMagistrado);
+        if (existente != null) {
+            return "El documento de resolución de este toca ya fue generado y no puede editarse.";
+        }
+
+        List<ListaPonenciaDto> ponencias = ponenciaDao.listarPonencias(idMagistrado, idToca);
+        List<ListaPonenciaDto> finalizadas = new ArrayList<>();
+        if (ponencias != null) {
+            for (ListaPonenciaDto p : ponencias) {
+                if ("finalizada".equalsIgnoreCase(p.getEstado())) {
+                    finalizadas.add(p);
+                }
+            }
+        }
+
+        if (finalizadas.isEmpty()) {
+            return "Debe existir al menos una ponencia finalizada para resolver y generar el documento del toca.";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("TOCA: ").append(detalle.getFolioToca() != null ? detalle.getFolioToca() : idToca).append("\n");
+        if (detalle.getNumeroExpediente() != null && !detalle.getNumeroExpediente().isBlank()) {
+            sb.append("EXPEDIENTE: ").append(detalle.getNumeroExpediente()).append("\n");
+        }
+        if (detalle.getMateria() != null && !detalle.getMateria().isBlank()) {
+            sb.append("MATERIA: ").append(detalle.getMateria()).append("\n");
+        }
+        sb.append("==================================================\n\n");
+
+        for (int i = 0; i < finalizadas.size(); i++) {
+            ListaPonenciaDto p = finalizadas.get(i);
+            String titulo = (p.getNombrePonencia() != null && !p.getNombrePonencia().isBlank())
+                    ? p.getNombrePonencia().trim()
+                    : ("Ponencia " + (i + 1));
+            String texto = p.getTexto() != null ? p.getTexto().trim() : "";
+
+            sb.append(i + 1).append(". ").append(titulo).append("\n");
+            if (p.getFechaCreacion() != null) {
+                sb.append("Fecha: ").append(p.getFechaCreacion()).append("\n");
+            }
+            sb.append("\n").append(texto).append("\n\n");
+            if (i < finalizadas.size() - 1) {
+                sb.append("--------------------------------------------------\n\n");
+            }
+        }
+
+        String folioLimpio = (detalle.getFolioToca() != null && !detalle.getFolioToca().isBlank())
+                ? detalle.getFolioToca().trim().replaceAll("[^a-zA-Z0-9_-]", "_")
+                : ("Toca_" + idToca);
+
+        DetallesResolucionTocaDto dto = new DetallesResolucionTocaDto();
+        dto.setIdToca(idToca);
+        dto.setNombreDoc("Resolucion_" + folioLimpio);
+        dto.setDocumentoUnido(sb.toString());
+
+        boolean guardado = tocaDao.crearDocumentoResolucion(dto);
+        return guardado ? null : "No se pudo guardar el documento de resolución del toca.";
+    }
+
     public List<ListarTocasPorHorarioDto> obtenerAudienciasSemana(Long idMagistrado, LocalDate inicio, LocalDate fin) {
         if (idMagistrado == null || idMagistrado <= 0 || inicio == null || fin == null) {
             return List.of();
         }
         return tocaDao.listarAudienciasPorSemana(idMagistrado, inicio, fin);
+    }
+
+    public DetallesResolucionTocaDto traerResolucion(Long idToca, Long idMagistrado) {
+        if (idToca == null || idToca <= 0 || idMagistrado == null || idMagistrado <= 0) {
+            return null;
+        }
+        return tocaDao.buscarResolucion(idToca, idMagistrado);
     }
 }
