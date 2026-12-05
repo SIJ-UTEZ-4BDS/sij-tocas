@@ -384,11 +384,13 @@
         const spanFin = document.getElementById('horaFinReprog');
         if (!inputHora || !spanFin || !inputHora.value) return;
 
+
         const [h, m] = inputHora.value.split(':').map(Number);
         const finH = String((h + 1) % 24).padStart(2, '0');
         const finM = String(m).padStart(2, '0');
         spanFin.textContent = finH + ':' + finM;
     }
+
 
     function abrirReprogramar() {
         const modal = document.getElementById('m-reprogramar');
@@ -408,6 +410,53 @@
         modal.classList.add('open');
         actualizarFinReprog();
     }
+    let formPendienteConfirmacion = null;
+
+
+    function solicitarConfirmacionForm(form, titulo, mensaje) {
+        if (!form) return;
+        formPendienteConfirmacion = form;
+
+
+        const modal = document.getElementById('modalConfirmarAccion');
+        const elTitulo = document.getElementById('tituloConfirmModal');
+        const elMensaje = document.getElementById('mensajeConfirmModal');
+
+
+        if (elTitulo && titulo) {
+            elTitulo.textContent = titulo;
+        }
+        if (elMensaje && mensaje) {
+            elMensaje.textContent = mensaje;
+        }
+        if (modal) {
+            modal.style.display = 'flex';
+        }
+    }
+
+
+    function cerrarConfirmModal() {
+        const modal = document.getElementById('modalConfirmarAccion');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+        formPendienteConfirmacion = null;
+    }
+
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnConfirmar = document.getElementById('btnConfirmarModal');
+        if (btnConfirmar) {
+            btnConfirmar.addEventListener('click', function () {
+                if (formPendienteConfirmacion) {
+                    const formAEnviar = formPendienteConfirmacion;
+                    cerrarConfirmModal();
+                    formAEnviar.submit();
+                }
+            });
+        }
+    });
+
 
     function cerrarReprogramar() {
         const modal = document.getElementById('m-reprogramar');
@@ -425,5 +474,6 @@
     }
     actualizarFinReprog();
 </script>
+
 
 <%@ include file="/includes/fin.jspf" %>
